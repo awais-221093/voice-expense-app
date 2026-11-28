@@ -91,6 +91,21 @@ export interface PreviousSpend {
  * Expense spend of the month before `monthStart`. For the current month only the same days
  * (1…today) are counted, so a half month is never compared with a full one.
  */
+/** Daily expense totals for the month, indexed 1..daysInMonth. */
+export function dailySpending(entries: Entry[], monthStart: Date, now = new Date()): number[] {
+  const daysInMonth = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
+  const isCurrent =
+    now.getFullYear() === monthStart.getFullYear() && now.getMonth() === monthStart.getMonth();
+  const days = isCurrent ? now.getDate() : daysInMonth;
+  const result = new Array<number>(days).fill(0);
+  for (const e of entries) {
+    if (e.type !== 'expense' || e.amount === null) continue;
+    const day = e.spentAt.toDate().getDate();
+    if (day <= days) result[day - 1] += e.amount;
+  }
+  return result;
+}
+
 export function previousSpend(
   prevEntries: Entry[],
   monthStart: Date,
