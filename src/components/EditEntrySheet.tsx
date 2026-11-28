@@ -4,12 +4,14 @@ import { useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Button, Chip, Segmented } from '@/components/ui';
 import type { Command } from '@/features/commands/types';
@@ -39,6 +41,7 @@ const QUICK_DAYS = [
 /** Edit an entry, or create one by hand from a failed command (plan §6.4). Mount with a `key` per target. */
 export function EditEntrySheet({ uid, target, onSave, onDelete, onClose }: Props) {
   const c = useTheme();
+  const insets = useSafeAreaInsets();
   const { knownSources, categories } = useSettings((s) => s.settings);
   const initial: EntryFields =
     target.kind === 'edit'
@@ -119,7 +122,7 @@ export function EditEntrySheet({ uid, target, onSave, onDelete, onClose }: Props
         accessibilityLabel="Close"
       />
       <KeyboardAvoidingView
-        behavior="height"
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={[styles.sheet, { backgroundColor: c.surface }]}>
         {/* Fixed above the scroll area so Close and Save stay reachable when the keyboard is up. */}
         <View style={[styles.headerRow, { borderBottomColor: c.border }]}>
@@ -133,9 +136,11 @@ export function EditEntrySheet({ uid, target, onSave, onDelete, onClose }: Props
           <AppText variant="title" style={styles.flex} accessibilityRole="header">
             {target.kind === 'edit' ? 'Edit entry' : 'Fix manually'}
           </AppText>
-          <Button title="Save" onPress={save} disabled={!amountValid} />
+          <Button title="Save" onPress={save} disabled={!amountValid} style={styles.saveBtn} />
         </View>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[styles.content, { paddingBottom: spacing.xl + insets.bottom }]}
+          keyboardShouldPersistTaps="handled">
           <Field label="Type">
             <Segmented
               value={type}
@@ -323,6 +328,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   close: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  saveBtn: { minHeight: 36, paddingHorizontal: spacing.md },
   flex: { flex: 1 },
   content: { padding: spacing.xl, gap: spacing.lg },
   field: { gap: spacing.sm },
