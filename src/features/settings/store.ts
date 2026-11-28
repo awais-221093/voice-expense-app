@@ -7,6 +7,7 @@ import {
   DEFAULT_CATEGORIES,
   DEFAULT_KNOWN_SOURCES,
   DEFAULT_MODELS,
+  PROVIDER_IDS,
   type ProviderId,
 } from '@/features/llm/types';
 import { logOnFail } from '@/lib/debugLog';
@@ -70,7 +71,7 @@ interface SettingsState {
 export const useSettings = create<SettingsState>()((set, get) => ({
   uid: null,
   settings: DEFAULT_SETTINGS,
-  keys: { groq: null, openrouter: null },
+  keys: { groq: null, openrouter: null, openai: null, anthropic: null, gemini: null },
   keysLoaded: false,
   llmConfigVersion: 0,
 
@@ -102,11 +103,13 @@ export const useSettings = create<SettingsState>()((set, get) => ({
 export function startSettingsSync(uid: string): () => void {
   useSettings.setState({ uid });
 
-  Promise.all([
-    SecureStore.getItemAsync(keyName('groq')),
-    SecureStore.getItemAsync(keyName('openrouter')),
-  ]).then(
-    ([groq, openrouter]) => useSettings.setState({ keys: { groq, openrouter }, keysLoaded: true }),
+  Promise.all(
+    PROVIDER_IDS.map((p) => SecureStore.getItemAsync(keyName(p))),
+  ).then(
+    (vals) => {
+      const keys = Object.fromEntries(PROVIDER_IDS.map((p, i) => [p, vals[i]])) as Keys;
+      useSettings.setState({ keys, keysLoaded: true });
+    },
     logOnFail('load keys'),
   );
 
@@ -139,8 +142,10 @@ export function startSettingsSync(uid: string): () => void {
 export function useNoUsableKey(): boolean {
   return useSettings((s) => {
     const { llmProvider, fallbackEnabled } = s.settings;
-    const other: ProviderId = llmProvider === 'groq' ? 'openrouter' : 'groq';
-    return s.keysLoaded && !s.keys[llmProvider] && !(fallbackEnabled && s.keys[other]);
+    if (!s.keysLoaded) return false;
+    if (s.keys[llmProvider]) return false;
+    if (fallbackEnabled && PROVIDER_IDS.some((p) => p !== llmProvider && s.keys[p])) return false;
+    return true;
   });
 }
 

@@ -4,7 +4,6 @@ import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Alert,
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,9 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText, Button, Chip, Segmented } from '@/components/ui';
-import { describeReason } from '@/features/commands/status';
-import { pingProvider } from '@/features/llm/ping';
-import { PROVIDER_IDS, type ProviderId } from '@/features/llm/types';
+import type { ProviderId } from '@/features/llm/types';
 import { setAppLockEnabled, useAppLock } from '@/features/lock/appLock';
 import { useRecorder } from '@/features/recording/RecorderProvider';
 import { ensurePermission, useReminderPrefs } from '@/features/reminder/notifications';
@@ -25,7 +22,6 @@ import { useSettings } from '@/features/settings/store';
 import { setThemeMode, useThemeMode } from '@/features/settings/themeMode';
 import { installedLocales, matchLocale } from '@/features/speech/readiness';
 import { appVersion } from '@/lib/appInfo';
-import { log } from '@/lib/debugLog';
 import { auth } from '@/lib/firebase';
 import { formatPKR } from '@/lib/money';
 import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
@@ -43,76 +39,22 @@ function confirmSignOut() {
   ]);
 }
 
-const PROVIDER_LABEL: Record<ProviderId, string> = { groq: 'Groq', openrouter: 'OpenRouter' };
-
-/** Where a first-time user gets a key (the Home banner sends them here). */
-const KEY_HELP: Record<ProviderId, { text: string; url: string }> = {
-  groq: { text: 'Get a free key at console.groq.com/keys', url: 'https://console.groq.com/keys' },
-  openrouter: { text: 'Get a key at openrouter.ai/keys', url: 'https://openrouter.ai/keys' },
+const PROVIDER_LABEL: Record<ProviderId, string> = {
+  groq: 'Groq',
+  openrouter: 'OpenRouter',
+  openai: 'OpenAI',
+  anthropic: 'Anthropic',
+  gemini: 'Gemini',
 };
 
 /** Account + every setting from plan §6.5. Long-press the avatar for the debug log. */
 export default function ProfileScreen() {
   const c = useTheme();
-  const { settings, keys, update, setKey } = useSettings();
-  const { showToast } = useRecorder();
+  const { settings, keys, update } = useSettings();
+  const keysConfigured = Object.values(keys).filter(Boolean).length;
   const [installed, setInstalled] = useState<string[] | null>(null);
   const themeMode = useThemeMode((s) => s.mode);
 
-  // Empty value = remove. The field clears after saving, so the toast is the only confirmation.
-  // A new key is tested right away: a typo should show up here, not on the first spoken note.
-  const saveKey = (p: ProviderId, value: string) =>
-    setKey(p, value).then(
-      () =>
-        value.trim()
-          ? testKey(p, value.trim(), true)
-          : showToast({
-              key: `key-${p}-removed`,
-              title: `${PROVIDER_LABEL[p]} key removed`,
-              tone: 'success',
-              durationMs: 2500,
-            }),
-      (e) => {
-        log.error(`save ${p} key failed`, e);
-        showToast({ key: `key${Date.now()}`, title: "Couldn't save the API key", tone: 'review' });
-      },
-    );
-  const [testing, setTesting] = useState<ProviderId | null>(null);
-  const testKey = async (p: ProviderId, key = keys[p], justSaved = false) => {
-    if (!key) return;
-    setTesting(p);
-    const r = await pingProvider(p, key, settings.llmModels[p]);
-    setTesting(null);
-    showToast(
-      r.ok
-        ? {
-            key: `test-${p}-ok`,
-            title: `${PROVIDER_LABEL[p]} ${justSaved ? 'key saved and works' : 'works'}`,
-            lines: [r.model],
-            tone: 'success',
-          }
-        : {
-            key: `test-${p}-fail`,
-            title: `${PROVIDER_LABEL[p]} ${justSaved ? 'key saved, but the test failed' : 'test failed'}`,
-            lines: [
-              r.kind === 'transient'
-                ? `Couldn't reach ${PROVIDER_LABEL[p]} (${r.message}). Try again.`
-                : describeReason(`${p}: ${r.message}`),
-            ],
-            tone: 'review',
-          },
-    );
-  };
-
-  const confirmRemoveKey = (p: ProviderId) =>
-    Alert.alert(
-      `Remove the ${PROVIDER_LABEL[p]} key?`,
-      'Notes will fail on this provider until you add a key again.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Remove', style: 'destructive', onPress: () => void saveKey(p, '') },
-      ],
-    );
   const email = auth.currentUser?.email ?? '';
 
   // Picking a language without its offline model would only fail on the next mic press; say it now.
@@ -288,62 +230,21 @@ export default function ProfileScreen() {
         </Section>
 
         <Section title="AI provider">
-          <Segmented
-            value={settings.llmProvider}
-            onChange={(llmProvider) => update({ llmProvider })}
-            options={PROVIDER_IDS.map((p) => ({ value: p, label: PROVIDER_LABEL[p] }))}
-          />
-          {PROVIDER_IDS.map((p) => (
-            <View key={p} style={styles.provider}>
-              <AppText variant="bodyStrong">{PROVIDER_LABEL[p]}</AppText>
-              {!keys[p] && (
-                <Pressable
-                  onPress={() => void Linking.openURL(KEY_HELP[p].url)}
-                  accessibilityRole="link"
-                  style={styles.link}>
-                  <AppText variant="small" color={c.primary}>
-                    {KEY_HELP[p].text} ›
-                  </AppText>
-                </Pressable>
-              )}
-              <SavedInput
-                label={`${PROVIDER_LABEL[p]} API key`}
-                value={keys[p] ?? ''}
-                placeholder={keys[p] ? 'Saved' : 'Paste API key'}
-                secure
-                onSave={(v) => saveKey(p, v)}
-              />
-              {keys[p] && (
-                <View style={styles.keyActions}>
-                  <Button
-                    title={testing === p ? 'Testing…' : 'Test key'}
-                    kind="secondary"
-                    disabled={testing !== null}
-                    onPress={() => testKey(p)}
-                  />
-                  <Button title="Remove key" kind="ghost" onPress={() => confirmRemoveKey(p)} />
-                </View>
-              )}
-              <SavedInput
-                // Remount when the stored model changes (settings snapshot arriving after mount, or
-                // an edit elsewhere), so the field never holds — and re-saves — a stale value.
-                key={settings.llmModels[p]}
-                label={`${PROVIDER_LABEL[p]} model`}
-                value={settings.llmModels[p]}
-                onSave={(v) =>
-                  v.trim() && update({ llmModels: { ...settings.llmModels, [p]: v.trim() } })
-                }
-              />
+          <Pressable
+            onPress={() => router.navigate('/api-keys')}
+            accessibilityRole="button"
+            accessibilityHint="Opens AI provider settings"
+            style={[styles.limitsRow, { backgroundColor: c.surfaceAlt }]}>
+            <View style={styles.flex}>
+              <AppText variant="bodyStrong">{PROVIDER_LABEL[settings.llmProvider]}</AppText>
+              <AppText muted>
+                {keysConfigured === 0
+                  ? 'No API keys set'
+                  : `${keysConfigured} key${keysConfigured > 1 ? 's' : ''} configured`}
+              </AppText>
             </View>
-          ))}
-          <Toggle
-            label="If the primary provider fails, try the other one"
-            value={settings.fallbackEnabled}
-            onChange={(fallbackEnabled) => update({ fallbackEnabled })}
-          />
-          <AppText variant="small" muted>
-            Keys are stored only on this phone. Set a monthly spending limit on your OpenRouter key.
-          </AppText>
+            <MaterialCommunityIcons name="chevron-right" size={24} color={c.textMuted} />
+          </Pressable>
         </Section>
 
         <Section title="Account">
@@ -570,9 +471,6 @@ const styles = StyleSheet.create({
   },
   version: { textAlign: 'center' },
   section: { padding: spacing.lg, borderRadius: radius.md, gap: spacing.md },
-  provider: { gap: spacing.sm },
-  keyActions: { flexDirection: 'row', gap: spacing.sm },
-  link: { minHeight: MIN_TOUCH, justifyContent: 'center' },
   limitsRow: {
     flexDirection: 'row',
     alignItems: 'center',

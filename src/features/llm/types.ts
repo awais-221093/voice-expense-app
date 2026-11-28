@@ -6,12 +6,15 @@ export type EntryType = (typeof ENTRY_TYPES)[number];
 export const DIRECTIONS = ['inflow', 'outflow'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
 
-export const PROVIDER_IDS = ['groq', 'openrouter'] as const;
+export const PROVIDER_IDS = ['groq', 'openrouter', 'openai', 'anthropic', 'gemini'] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 export const DEFAULT_MODELS: Record<ProviderId, string> = {
   groq: 'openai/gpt-oss-20b',
   openrouter: 'openai/gpt-oss-20b',
+  openai: 'gpt-4o-mini',
+  anthropic: 'claude-sonnet-4-20250514',
+  gemini: 'gemini-2.0-flash',
 };
 
 export const DEFAULT_KNOWN_SOURCES = ['salary', 'cash', 'bank', 'committee'];
