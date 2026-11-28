@@ -2,6 +2,20 @@
 
 Newest first. Each entry: what changed, which branch, how to verify.
 
+## 2026-11-28 — Bug fixes from manual testing
+
+PRs #178 (firestore rule), #179 (UI fixes), #180 (speech fixes) into `staging`.
+
+- **Firestore rule** (#178): `llmAttempts` update now allowed when it starts empty.
+- **Currency spacing** (#179): `₨1,250` → `₨ 1,250` throughout the app.
+- **TypeNoteSheet keyboard** (#179): switched to `behavior="padding"` + safe-area bottom inset.
+- **EditEntrySheet insets** (#179): bottom safe-area padding so Delete isn't behind the nav bar; Save button shrunk.
+- **Duplicate keys** (#179): `useCollection` now overlays Firestore doc ID as `id`.
+- **STT stop error** (#180): errors during intentional stop/release are ignored, so transcript is delivered.
+- **Mic permission timing** (#180): removed first-run auto-nav to speech-setup on login; check happens on first mic press instead.
+
+Verified: typecheck ✓, lint ✓. Device verification needed for all UI/speech changes (ISSUES #16–#22).
+
 ## 2026-11-25 — App icon, splash and logo
 
 Branch `feat/app-icon-splash` (plan: `docs/plans/APP_ICON_SPLASH_PLAN.md`).
