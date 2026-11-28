@@ -10,10 +10,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { DailyBars } from '@/components/DailyBars';
 import { MonthSwitcher } from '@/components/MonthSwitcher';
+import { assignColors, PieChart } from '@/components/PieChart';
 import { AppText } from '@/components/ui';
 import { useLoanEntries, useMonthEntries } from '@/features/entries/hooks';
 import {
+  dailySpending,
   loanBalances,
   monthInsights,
   previousSpend,
@@ -39,6 +42,8 @@ function Insights({ uid }: { uid: string }) {
   const [month, setMonth] = useState(() => startOfMonth());
   const { data, loading, error, refresh: refreshMonth } = useMonthEntries(uid, month);
   const ins = monthInsights(data, month, now);
+  const daily = dailySpending(data, month, now);
+  const catColors = assignColors(ins.byCategory.map((s) => s.label));
   const net = ins.total.inflow - ins.total.outflow;
 
   const loans = useLoanEntries(uid);
@@ -116,6 +121,26 @@ function Insights({ uid }: { uid: string }) {
                 totals may be incomplete.
               </AppText>
             )}
+
+            <Card title="Spending by category">
+              <PieChart
+                slices={ins.byCategory.map((s) => ({
+                  label: s.label,
+                  share: s.share,
+                  color: catColors.get(s.label) ?? '#888',
+                }))}
+                onPressSlice={(category) =>
+                  router.navigate({
+                    pathname: '/activity',
+                    params: { month: String(month.getTime()), category },
+                  })
+                }
+              />
+            </Card>
+
+            <Card title="Daily spending">
+              <DailyBars days={daily} />
+            </Card>
 
             <Card title="Where it went">
               <Bars
