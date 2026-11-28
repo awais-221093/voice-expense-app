@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { signOut } from '@react-native-firebase/auth';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -26,6 +27,7 @@ import { installedLocales, matchLocale } from '@/features/speech/readiness';
 import { appVersion } from '@/lib/appInfo';
 import { log } from '@/lib/debugLog';
 import { auth } from '@/lib/firebase';
+import { formatPKR } from '@/lib/money';
 import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
 
 const LANGUAGES = [
@@ -159,6 +161,27 @@ export default function ProfileScreen() {
               { value: 'typing', label: 'Keyboard' },
             ]}
           />
+        </Section>
+
+        <Section title="Spending limits">
+          <Pressable
+            onPress={() => router.navigate('/spending-limits')}
+            accessibilityRole="button"
+            accessibilityHint="Opens spending limits screen"
+            style={[styles.limitsRow, { backgroundColor: c.surface }]}>
+            <View style={styles.flex}>
+              {Object.keys(settings.categoryLimits).length > 0 ? (
+                <AppText muted>
+                  {Object.entries(settings.categoryLimits)
+                    .map(([cat, lim]) => `${cat}: ${formatPKR(lim)}`)
+                    .join(' · ')}
+                </AppText>
+              ) : (
+                <AppText muted>No limits set</AppText>
+              )}
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={24} color={c.textMuted} />
+          </Pressable>
         </Section>
 
         <Section title="Recording">
@@ -533,6 +556,14 @@ const styles = StyleSheet.create({
   provider: { gap: spacing.sm },
   keyActions: { flexDirection: 'row', gap: spacing.sm },
   link: { minHeight: MIN_TOUCH, justifyContent: 'center' },
+  limitsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: MIN_TOUCH,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    gap: spacing.sm,
+  },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH },
   flex: { flex: 1 },
   input: {
