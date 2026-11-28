@@ -44,8 +44,8 @@ interface RecorderContext {
   stop: () => void;
   showToast: (t: ToastData) => void;
   openSheet: (t: SheetTarget) => void;
-  /** Opens the keyboard alternative to speaking. */
-  typeNote: () => void;
+  /** Opens the keyboard alternative to speaking. Pass text to pre-fill it. */
+  typeNote: (initialText?: string) => void;
   /** Soft delete with an Undo snackbar. */
   deleteEntry: (e: Entry) => void;
   /** Asks, then adds a copy dated now (with Undo). */
@@ -68,7 +68,7 @@ export function RecorderProvider({ uid, children }: { uid: string; children: Rea
 
   const [toast, setToast] = useState<ToastData | null>(null);
   const [sheet, setSheet] = useState<SheetTarget | null>(null);
-  const [typing, setTyping] = useState(false);
+  const [typing, setTyping] = useState<string | false>(false);
   /** The command just spoken; its outcome becomes the result card. */
   const [watching, setWatching] = useState<Watching | null>(null);
   const watchedId = watching?.id ?? null;
@@ -140,7 +140,7 @@ export function RecorderProvider({ uid, children }: { uid: string; children: Rea
         title: copy.title,
         lines: [copy.line],
         tone: 'review',
-        action: copy.offerTyping ? { label: 'Type', onPress: () => setTyping(true) } : undefined,
+        action: copy.offerTyping ? { label: 'Type', onPress: () => setTyping('') } : undefined,
       });
     },
   });
@@ -253,7 +253,7 @@ export function RecorderProvider({ uid, children }: { uid: string; children: Rea
     stop: recorder.stop,
     showToast,
     openSheet: setSheet,
-    typeNote: () => setTyping(true),
+    typeNote: (initialText?: string) => setTyping(initialText ?? ''),
     deleteEntry,
     repeatEntry: repeat,
   };
@@ -268,8 +268,9 @@ export function RecorderProvider({ uid, children }: { uid: string; children: Rea
         toast={result ?? toast}
         onHideToast={() => (result ? setWatching(null) : setToast(null))}
       />
-      {typing && (
+      {typing !== false && (
         <TypeNoteSheet
+          initialText={typing || undefined}
           onClose={() => setTyping(false)}
           onSubmit={(text) =>
             submitNote(text, {
