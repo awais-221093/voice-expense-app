@@ -37,8 +37,9 @@ function Home({ uid }: { uid: string }) {
   const c = useTheme();
   const online = useIsOnline();
   const now = useNow();
-  const { openSheet, mode, typeNote, start, startHandsFree } = useRecorder();
+  const { openSheet, mode, typeNote, start, startHandsFree, showToast } = useRecorder();
   const inputMode = useSettings((s) => s.settings.inputMode);
+  const categoryLimits = useSettings((s) => s.settings.categoryLimits);
 
   // Launcher shortcut → /record → here with ?record=1. Never listen behind the app lock.
   // Speech setup → "Type a note instead" → here with ?type=1.
@@ -86,6 +87,30 @@ function Home({ uid }: { uid: string }) {
     },
     [headerHeight, collapsed],
   );
+
+  // Alert once per category per month when spending crosses its limit.
+  const alertedRef = useRef(new Set<string>());
+  useEffect(() => {
+    if (!Object.keys(categoryLimits).length) return;
+    const byCategory = new Map<string, number>();
+    for (const e of month.data) {
+      if (e.type !== 'expense' || e.amount == null) continue;
+      const cat = e.category ?? 'other';
+      byCategory.set(cat, (byCategory.get(cat) ?? 0) + e.amount);
+    }
+    for (const [cat, limit] of Object.entries(categoryLimits)) {
+      const spent = byCategory.get(cat) ?? 0;
+      if (spent > limit && !alertedRef.current.has(cat)) {
+        alertedRef.current.add(cat);
+        showToast({
+          key: `limit-${cat}`,
+          title: `${cat} limit exceeded`,
+          lines: [`${formatPKR(spent)} of ${formatPKR(limit)} this month`],
+          tone: 'review',
+        });
+      }
+    }
+  }, [month.data, categoryLimits, showToast]);
 
   const totals = expenseTotals(month.data, now);
   const inflow = month.data.reduce(

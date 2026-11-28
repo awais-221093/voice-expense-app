@@ -27,6 +27,8 @@ export interface AppSettings {
   silenceTimeoutSec: number;
   /** Monthly expense budget in PKR; null = no budget (IDEAS I8). */
   monthlyBudget: number | null;
+  /** Per-category monthly spending limits in PKR. */
+  categoryLimits: Record<string, number>;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -41,6 +43,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   inputMode: 'speaking',
   silenceTimeoutSec: 3,
   monthlyBudget: null,
+  categoryLimits: {},
 };
 
 type Keys = Record<ProviderId, string | null>;
