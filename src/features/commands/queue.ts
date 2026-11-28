@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 import { create } from 'zustand';
 
 import { extractEntries, type ProviderConfig } from '@/features/llm/extract';
-import type { ProviderId } from '@/features/llm/types';
+import { PROVIDER_IDS, type ProviderId } from '@/features/llm/types';
 import { getSettingsSnapshot, useSettings } from '@/features/settings/store';
 import { log } from '@/lib/debugLog';
 import { isOnline, onNetworkChange } from '@/lib/network';
@@ -26,9 +26,10 @@ const setInFlight = (id: string, on: boolean) =>
 async function processCommand(uid: string, cmd: Command) {
   const { settings, keys } = getSettingsSnapshot();
   const order: ProviderId[] = [settings.llmProvider];
-  if (settings.fallbackEnabled) order.push(settings.llmProvider === 'groq' ? 'openrouter' : 'groq');
+  if (settings.fallbackEnabled) {
+    for (const p of PROVIDER_IDS) if (p !== settings.llmProvider && keys[p]) order.push(p);
+  }
   const providers: ProviderConfig[] = order
-    // The fallback is used only when its key is set; the primary is always tried (missing key → fatal).
     .filter((id, i) => i === 0 || keys[id])
     .map((id) => ({ id, apiKey: keys[id], model: settings.llmModels[id] }));
 

@@ -48,8 +48,17 @@ const fixtures = file.fixtures.slice(0, only);
 const keyEnv: Record<ProviderId, string> = {
   groq: 'GROQ_API_KEY',
   openrouter: 'OPENROUTER_API_KEY',
+  openai: 'OPENAI_API_KEY',
+  anthropic: 'ANTHROPIC_API_KEY',
+  gemini: 'GEMINI_API_KEY',
 };
-const modelEnv: Record<ProviderId, string> = { groq: 'GROQ_MODEL', openrouter: 'OPENROUTER_MODEL' };
+const modelEnv: Record<ProviderId, string> = {
+  groq: 'GROQ_MODEL',
+  openrouter: 'OPENROUTER_MODEL',
+  openai: 'OPENAI_MODEL',
+  anthropic: 'ANTHROPIC_MODEL',
+  gemini: 'GEMINI_MODEL',
+};
 const requested = argValue('provider') as ProviderId | undefined;
 const providers = PROVIDER_IDS.filter(
   (p) => (!requested || p === requested) && process.env[keyEnv[p]],
