@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import {
@@ -104,6 +105,23 @@ function Insights({ uid }: { uid: string }) {
                 </AppText>
               )}
             </View>
+
+            <Pressable
+              onPress={() =>
+                router.navigate({ pathname: '/ai-insights', params: { period: 'month' } })
+              }
+              style={[styles.aiCard, { backgroundColor: c.surface, borderColor: c.primary }]}
+              accessibilityRole="button"
+              accessibilityLabel="Get AI insights for this month">
+              <MaterialCommunityIcons name="robot-outline" size={22} color={c.primary} />
+              <View style={styles.flex}>
+                <AppText variant="bodyStrong">Get AI Insights</AppText>
+                <AppText variant="small" muted>
+                  Analyze this month{'’'}s spending with AI
+                </AppText>
+              </View>
+              <MaterialCommunityIcons name="chevron-right" size={24} color={c.textMuted} />
+            </Pressable>
 
             <View style={styles.grid}>
               <Stat label="Money in" value={`+${formatPKR(ins.total.inflow)}`} color={c.inflow} />
@@ -299,6 +317,14 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, paddingBottom: spacing.xxl * 2, gap: spacing.lg },
   loading: { marginTop: spacing.xxl },
   hero: { borderRadius: radius.lg, padding: spacing.xl, gap: spacing.xs },
+  aiCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.md,
+    borderWidth: 1,
+  },
   grid: { flexDirection: 'row', gap: spacing.sm },
   stat: { flex: 1, borderRadius: radius.md, padding: spacing.md, gap: 2 },
   card: { borderRadius: radius.md, padding: spacing.lg, gap: spacing.md },
