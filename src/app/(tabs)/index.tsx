@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CommandRow } from '@/components/CommandRow';
+import { EmptyHome } from '@/components/EmptyHome';
 import { SkeletonRows } from '@/components/SkeletonRows';
 import { EntryList } from '@/components/EntryList';
 import { TotalsHeader } from '@/components/TotalsHeader';
@@ -127,17 +128,12 @@ function Home({ uid }: { uid: string }) {
 
   const empty = recent.loading ? (
     <SkeletonRows />
-  ) : (
+  ) : recent.error ? (
     <View style={styles.empty}>
-      {recent.error ? (
-        <AppText color={c.danger}>{recent.error}</AppText>
-      ) : (
-        <AppText muted style={styles.hint}>
-          {mode === 'hold' ? 'Hold' : 'Tap'} the mic below and say:{'\n'}
-          “add 100 rupees for eggs from salary”
-        </AppText>
-      )}
+      <AppText color={c.danger}>{recent.error}</AppText>
     </View>
+  ) : (
+    <EmptyHome mode={mode} onTryExample={typeNote} />
   );
 
   const footer =
@@ -177,5 +173,4 @@ const styles = StyleSheet.create({
   },
   flex: { flex: 1 },
   empty: { alignItems: 'center', padding: spacing.xxl },
-  hint: { textAlign: 'center', lineHeight: 24 },
 });

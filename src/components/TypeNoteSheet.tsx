@@ -20,13 +20,15 @@ import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
 export function TypeNoteSheet({
   onSubmit,
   onClose,
+  initialText,
 }: {
   onSubmit: (text: string) => void;
   onClose: () => void;
+  initialText?: string;
 }) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText ?? '');
   const note = text.trim();
   const submit = () => {
     if (!note) return;
