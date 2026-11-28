@@ -36,7 +36,8 @@ function Home({ uid }: { uid: string }) {
   const c = useTheme();
   const online = useIsOnline();
   const now = useNow();
-  const { openSheet, mode, typeNote, startHandsFree } = useRecorder();
+  const { openSheet, mode, typeNote, start, startHandsFree } = useRecorder();
+  const inputMode = useSettings((s) => s.settings.inputMode);
 
   // Launcher shortcut → /record → here with ?record=1. Never listen behind the app lock.
   // Speech setup → "Type a note instead" → here with ?type=1.
@@ -54,6 +55,7 @@ function Home({ uid }: { uid: string }) {
   }, [type, locked, typeNote]);
   const noKey = useNoUsableKey();
   const budget = useSettings((s) => s.settings.monthlyBudget);
+  const isTypingDefault = inputMode === 'typing';
   const [showAllOpen, setShowAllOpen] = useState(false);
 
   const month = useMonthEntries(uid, startOfMonth(now));
@@ -79,7 +81,8 @@ function Home({ uid }: { uid: string }) {
         month={totals.month}
         inflow={inflow}
         online={online}
-        onTypeNote={typeNote}
+        onAltInput={isTypingDefault ? start : () => typeNote()}
+        altIcon={isTypingDefault ? 'microphone' : 'keyboard-outline'}
         budget={budget}
       />
       {noKey && (

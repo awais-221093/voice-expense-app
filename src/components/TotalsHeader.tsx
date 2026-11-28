@@ -12,12 +12,16 @@ export function TotalsHeader({
   inflow,
   online,
   now,
-  onTypeNote,
+  onAltInput,
+  altIcon,
   budget,
 }: {
   /** Monthly expense budget, or null for none. */
   budget: number | null;
-  onTypeNote: () => void;
+  /** Opens the alternative input mode (mic when typing is default, keyboard when speaking). */
+  onAltInput: () => void;
+  /** Which icon to show for the alternative input. */
+  altIcon: 'keyboard-outline' | 'microphone';
   now: Date;
   today: number;
   month: number;
@@ -37,11 +41,11 @@ export function TotalsHeader({
         <View style={styles.topActions}>
           {!online && <Chip label="Offline — will sync" color={c.review} />}
           <Pressable
-            onPress={onTypeNote}
+            onPress={onAltInput}
             accessibilityRole="button"
-            accessibilityLabel="Type a note instead of speaking"
+            accessibilityLabel={altIcon === 'microphone' ? 'Record a note' : 'Type a note'}
             style={styles.iconButton}>
-            <MaterialCommunityIcons name="keyboard-outline" size={24} color={c.textMuted} />
+            <MaterialCommunityIcons name={altIcon} size={24} color={c.textMuted} />
           </Pressable>
         </View>
       </View>

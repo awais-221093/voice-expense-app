@@ -149,6 +149,18 @@ export default function ProfileScreen() {
           </View>
         </Pressable>
 
+        <Section title="Default input">
+          <AppText muted>What the main button does</AppText>
+          <Segmented
+            value={settings.inputMode}
+            onChange={(inputMode) => update({ inputMode })}
+            options={[
+              { value: 'speaking', label: 'Voice' },
+              { value: 'typing', label: 'Keyboard' },
+            ]}
+          />
+        </Section>
+
         <Section title="Recording">
           <Segmented
             value={settings.recordingMode}

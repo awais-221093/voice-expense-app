@@ -22,6 +22,8 @@ export interface AppSettings {
   sttLocale: string;
   allowOnlineSttFallback: boolean;
   recordingMode: 'hold' | 'tap';
+  /** Whether the bottom tab button defaults to voice or keyboard. */
+  inputMode: 'speaking' | 'typing';
   silenceTimeoutSec: number;
   /** Monthly expense budget in PKR; null = no budget (IDEAS I8). */
   monthlyBudget: number | null;
@@ -36,6 +38,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   sttLocale: 'en-US',
   allowOnlineSttFallback: false,
   recordingMode: 'hold',
+  inputMode: 'speaking',
   silenceTimeoutSec: 3,
   monthlyBudget: null,
 };
