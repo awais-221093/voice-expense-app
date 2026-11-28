@@ -13,7 +13,7 @@ Run them **in order**. Re-run a section only when its note says so.
 npx expo install @react-native-firebase/app @react-native-firebase/auth @react-native-firebase/firestore
 
 # Native Expo modules used by the app
-npx expo install expo-speech-recognition expo-secure-store expo-haptics expo-dev-client expo-build-properties @react-native-community/netinfo @expo/vector-icons
+npx expo install expo-speech-recognition expo-secure-store expo-haptics expo-dev-client expo-build-properties @react-native-community/netinfo @expo/vector-icons @react-native-community/datetimepicker
 
 # Pure JS libraries (state + validation)
 npx expo install zustand zod

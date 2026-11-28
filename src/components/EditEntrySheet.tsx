@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { Timestamp, getDoc } from '@react-native-firebase/firestore';
 import { useState, type ReactNode } from 'react';
 import {
@@ -83,6 +84,8 @@ export function EditEntrySheet({ uid, target, onSave, onDelete, onClose }: Props
     );
     return new Date(Math.min(t.getTime(), openedAt));
   };
+
+  const [showDatePicker, setShowDatePicker] = useState(false);
 
   const parsedAmount = Number(amount.replace(/,/g, ''));
   const amountValid = amount === '' || (Number.isFinite(parsedAmount) && parsedAmount > 0);
@@ -246,9 +249,16 @@ export function EditEntrySheet({ uid, target, onSave, onDelete, onClose }: Props
                 onPress={() => setSpentAt(new Date(spentAt.getTime() - DAY_MS))}
                 accessibilityHint="Previous day"
               />
-              <AppText variant="bodyStrong" style={styles.dateText}>
-                {formatDayHeading(spentAt)}
-              </AppText>
+              <Pressable
+                onPress={() => setShowDatePicker(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Open date picker"
+                style={styles.dateTap}>
+                <AppText variant="bodyStrong" style={styles.dateText}>
+                  {formatDayHeading(spentAt)}
+                </AppText>
+                <MaterialCommunityIcons name="calendar" size={20} color={c.textMuted} />
+              </Pressable>
               <Button
                 title="›"
                 kind="secondary"
@@ -257,6 +267,17 @@ export function EditEntrySheet({ uid, target, onSave, onDelete, onClose }: Props
                 accessibilityHint="Next day"
               />
             </View>
+            {showDatePicker && (
+              <DateTimePicker
+                value={spentAt}
+                mode="date"
+                maximumDate={new Date(openedAt)}
+                onChange={(_e, date) => {
+                  setShowDatePicker(false);
+                  if (date) setSpentAt(date);
+                }}
+              />
+            )}
             <View style={styles.chips}>
               {QUICK_DAYS.map(({ label, daysAgo }) => (
                 <Chip
@@ -340,7 +361,15 @@ const styles = StyleSheet.create({
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  dateText: { flex: 1, textAlign: 'center' },
+  dateTap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    minHeight: MIN_TOUCH,
+  },
+  dateText: { textAlign: 'center' },
   said: { fontStyle: 'italic' },
   actions: { gap: spacing.md, marginTop: spacing.sm },
 });
