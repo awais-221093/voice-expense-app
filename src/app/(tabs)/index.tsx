@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CommandRow } from '@/components/CommandRow';
 import { EmptyHome } from '@/components/EmptyHome';
+import { RecordingModal } from '@/components/RecordingModal';
 import { SkeletonRows } from '@/components/SkeletonRows';
 import { EntryList } from '@/components/EntryList';
 import { TotalsHeader } from '@/components/TotalsHeader';
@@ -37,7 +38,7 @@ function Home({ uid }: { uid: string }) {
   const c = useTheme();
   const online = useIsOnline();
   const now = useNow();
-  const { openSheet, mode, typeNote, start, startHandsFree, showToast } = useRecorder();
+  const { openSheet, mode, typeNote, startHandsFree, showToast } = useRecorder();
   const inputMode = useSettings((s) => s.settings.inputMode);
   const categoryLimits = useSettings((s) => s.settings.categoryLimits);
 
@@ -59,6 +60,7 @@ function Home({ uid }: { uid: string }) {
   const budget = useSettings((s) => s.settings.monthlyBudget);
   const isTypingDefault = inputMode === 'typing';
   const [showAllOpen, setShowAllOpen] = useState(false);
+  const [micModalOpen, setMicModalOpen] = useState(false);
 
   const month = useMonthEntries(uid, startOfMonth(now));
   const recent = useRecentEntries(uid, RECENT);
@@ -127,7 +129,7 @@ function Home({ uid }: { uid: string }) {
           month={totals.month}
           inflow={inflow}
           online={online}
-          onAltInput={isTypingDefault ? start : () => typeNote()}
+          onAltInput={isTypingDefault ? () => setMicModalOpen(true) : () => typeNote()}
           altIcon={isTypingDefault ? 'microphone' : 'keyboard-outline'}
           budget={budget}
         />
@@ -235,6 +237,7 @@ function Home({ uid }: { uid: string }) {
           </AppText>
         </Animated.View>
       )}
+      {micModalOpen && <RecordingModal onClose={() => setMicModalOpen(false)} />}
     </SafeAreaView>
   );
 }

@@ -46,6 +46,8 @@ interface RecorderContext {
   openSheet: (t: SheetTarget) => void;
   /** Opens the keyboard alternative to speaking. Pass text to pre-fill it. */
   typeNote: (initialText?: string) => void;
+  /** Live partial transcript while recording. */
+  liveText: string;
   /** Soft delete with an Undo snackbar. */
   deleteEntry: (e: Entry) => void;
   /** Asks, then adds a copy dated now (with Undo). */
@@ -256,6 +258,7 @@ export function RecorderProvider({ uid, children }: { uid: string; children: Rea
     typeNote: (initialText?: string) => setTyping(initialText ?? ''),
     deleteEntry,
     repeatEntry: repeat,
+    liveText: recorder.liveText,
   };
 
   return (
