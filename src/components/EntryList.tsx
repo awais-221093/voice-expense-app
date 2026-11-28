@@ -1,5 +1,12 @@
 import { useCallback, useState, type ReactElement } from 'react';
-import { RefreshControl, SectionList, StyleSheet, View } from 'react-native';
+import {
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  RefreshControl,
+  SectionList,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import { EntryRow } from '@/components/EntryRow';
 import { AppText } from '@/components/ui';
@@ -22,12 +29,16 @@ export function EntryList({
   footer,
   empty,
   onRefresh,
+  onScroll,
+  scrollEventThrottle,
 }: {
   entries: Entry[];
   header?: ReactElement;
   footer?: ReactElement;
   empty?: ReactElement;
   onRefresh?: () => void;
+  onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  scrollEventThrottle?: number;
 }) {
   const c = useTheme();
   const { openSheet, repeatEntry } = useRecorder();
@@ -52,6 +63,8 @@ export function EntryList({
       ListHeaderComponent={header}
       ListFooterComponent={footer}
       ListEmptyComponent={empty}
+      onScroll={onScroll}
+      scrollEventThrottle={scrollEventThrottle ?? 0}
       refreshControl={
         onRefresh ? (
           <RefreshControl
