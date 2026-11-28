@@ -168,12 +168,12 @@ npm run prebuild:clean                         # then rebuild (§4); uninstall f
 ## 9. Standalone APK (install without the dev server)
 
 A release APK with the JS bundled in: it runs without Metro or the PC. It is signed with the debug key
-(fine for your own phone; Play Store would need a real keystore). Building only `arm64-v8a` (every
-current phone) is about 4× faster and lighter on RAM than all four ABIs.
+(fine for your own phone; Play Store would need a real keystore). Builds `armeabi-v7a` + `arm64-v8a`
+(covers all real phones, including 32-bit Go Edition devices like Redmi A3).
 
 ```powershell
 npm run apk            # prebuild --clean, then apk:build. Use after app.json / native changes (icons, plugins)
-npm run apk:build      # release APK, arm64 only, then stops Gradle (frees ~2 GB RAM). Enough for JS-only changes
+npm run apk:build      # release APK (arm + arm64), then stops Gradle (frees ~2 GB RAM). Enough for JS-only changes
 npm run apk:install    # installs it on the USB phone (adb install -r)
 ```
 
