@@ -2,6 +2,27 @@
 
 Newest first. Each entry: what changed, which branch, how to verify.
 
+## 2026-11-28 — All 12 NEW_FEATURES built
+
+All features from `NEW_FEATURES.txt.txt` implemented across 11 PRs into `staging`:
+
+| # | Feature | PR | Status |
+|---|---------|-----|--------|
+| 1 | AI spending insights (LLM analysis) | #192 | Merged |
+| 2 | Multi-provider AI (OpenAI, Anthropic, Gemini) | #191 | Merged |
+| 3 | Per-category spending limits with toast | #188 | Merged |
+| 4 | Monthly salary with arrival banner | #190 | Merged |
+| 5 | Empty home screen improvement | #183 | Merged |
+| 6 | Default input mode setting | #184 | Merged |
+| 7 | Mic modal from home screen top-right | #189 | Merged |
+| 8 | Native date picker in Edit Entry | #185 | Merged |
+| 9 | Pull-to-refresh + rate limiting | #182 | Merged |
+| 10 | Sticky collapsing header | #186 | Merged |
+| 11 | Min tappable area audit + fixes | #182 | Merged |
+| 12 | Insights pie chart and daily bars | #187 | Merged |
+
+**Packages user must install:** `npx expo install @react-native-community/datetimepicker react-native-svg` then rebuild dev client.
+
 ## 2026-11-28 — Bug fixes from manual testing
 
 PRs #178 (firestore rule), #179 (UI fixes), #180 (speech fixes) into `staging`.
