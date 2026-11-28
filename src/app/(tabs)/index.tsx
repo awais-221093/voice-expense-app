@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CommandRow } from '@/components/CommandRow';
 import { EmptyHome } from '@/components/EmptyHome';
 import { RecordingModal } from '@/components/RecordingModal';
+import { SalaryBanner } from '@/components/SalaryBanner';
 import { SkeletonRows } from '@/components/SkeletonRows';
 import { EntryList } from '@/components/EntryList';
 import { TotalsHeader } from '@/components/TotalsHeader';
@@ -14,6 +15,7 @@ import { AppText, Button } from '@/components/ui';
 import { useOpenCommands } from '@/features/commands/hooks';
 import { dismissCommand, requeueCommand } from '@/features/commands/repo';
 import { expenseTotals, useMonthEntries, useRecentEntries } from '@/features/entries/hooks';
+import { createSalaryEntry } from '@/features/entries/repo';
 import { useAppLock } from '@/features/lock/appLock';
 import { useRecorder } from '@/features/recording/RecorderProvider';
 import { useNoUsableKey, useSettings } from '@/features/settings/store';
@@ -61,6 +63,29 @@ function Home({ uid }: { uid: string }) {
   const isTypingDefault = inputMode === 'typing';
   const [showAllOpen, setShowAllOpen] = useState(false);
   const [micModalOpen, setMicModalOpen] = useState(false);
+  const monthlySalary = useSettings((s) => s.settings.monthlySalary);
+  const lastSalaryConfirmed = useSettings((s) => s.settings.lastSalaryConfirmedMonth);
+  const updateSettings = useSettings((s) => s.update);
+  const currentYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const showSalaryBanner = monthlySalary != null && monthlySalary > 0 && lastSalaryConfirmed !== currentYM;
+  const [salaryDismissed, setSalaryDismissed] = useState(false);
+
+  const confirmSalary = useCallback(
+    (forPreviousMonth: boolean) => {
+      const targetMonth = forPreviousMonth
+        ? new Date(now.getFullYear(), now.getMonth() - 1, 1)
+        : new Date(now.getFullYear(), now.getMonth(), 1);
+      createSalaryEntry(uid, monthlySalary!, targetMonth);
+      updateSettings({ lastSalaryConfirmedMonth: currentYM });
+      showToast({
+        key: `salary-${currentYM}`,
+        title: 'Salary entry added',
+        lines: [formatPKR(monthlySalary!)],
+        tone: 'success',
+      });
+    },
+    [uid, monthlySalary, now, currentYM, updateSettings, showToast],
+  );
 
   const month = useMonthEntries(uid, startOfMonth(now));
   const recent = useRecentEntries(uid, RECENT);
@@ -120,8 +145,18 @@ function Home({ uid }: { uid: string }) {
     0,
   );
 
+  const salaryMonth = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(now);
+
   const header = (
     <View style={styles.header}>
+      {showSalaryBanner && !salaryDismissed && (
+        <SalaryBanner
+          salary={monthlySalary!}
+          currentMonth={salaryMonth}
+          onConfirm={confirmSalary}
+          onDismiss={() => setSalaryDismissed(true)}
+        />
+      )}
       <View onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}>
         <TotalsHeader
           now={now}

@@ -29,6 +29,10 @@ export interface AppSettings {
   monthlyBudget: number | null;
   /** Per-category monthly spending limits in PKR. */
   categoryLimits: Record<string, number>;
+  /** Monthly salary in PKR; null = not set. */
+  monthlySalary: number | null;
+  /** YYYY-MM of the last month the user confirmed salary arrived. */
+  lastSalaryConfirmedMonth: string | null;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -44,6 +48,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   silenceTimeoutSec: 3,
   monthlyBudget: null,
   categoryLimits: {},
+  monthlySalary: null,
+  lastSalaryConfirmedMonth: null,
 };
 
 type Keys = Record<ProviderId, string | null>;

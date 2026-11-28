@@ -28,6 +28,36 @@ export function setEntriesDeleted(uid: string, ids: string[], deleted: boolean) 
   batch.commit().catch(logOnFail(deleted ? 'delete entries' : 'restore entries'));
 }
 
+/** Auto-created income entry when the user confirms their salary arrived. */
+export function createSalaryEntry(uid: string, amount: number, monthDate: Date) {
+  const ref = doc(paths.entries(uid));
+  const now = Timestamp.now();
+  const spentAt = Timestamp.fromDate(monthDate);
+  setDoc(ref, {
+    id: ref.id,
+    commandId: null,
+    type: 'income',
+    direction: 'inflow',
+    amount,
+    description: 'Monthly salary',
+    source: 'salary',
+    category: null,
+    person: null,
+    spentAt,
+    currency: 'PKR',
+    needsReview: false,
+    reviewReason: null,
+    confidence: null,
+    edited: false,
+    editedAt: null,
+    original: null,
+    deleted: false,
+    createdAt: now,
+    updatedAt: now,
+  }).catch(logOnFail('create salary entry'));
+  return ref.id;
+}
+
 /** "Add again today": a copy of the entry dated now. Typed by the user, so no command and no original. */
 export function repeatEntry(uid: string, entry: Entry): string {
   const ref = doc(paths.entries(uid));
