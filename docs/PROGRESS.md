@@ -2,6 +2,16 @@
 
 Newest first. Each entry: what changed, which branch, how to verify.
 
+## 2026-11-28 — Manual testing issue fixes (28/11 batch)
+
+Branch `fix/issues-28nov`. Three issues from manual testing:
+
+1. **STT prompt improvements** (ISSUES #23, #25): System prompt v3 — explicit guidance that input is on-device STT with common errors (e.g. "celery" → "salary"), low-confidence flagging for nonsensical items, default source "salary" for expenses. Schema normaliser also enforces the default. Added a few-shot example.
+2. **Triple loader removed** (ISSUES #24): Mic button no longer shows a spinner during the "understanding" phase (toast already shows it). The Needs Attention section hides the command the toast is currently watching to avoid duplicate feedback.
+3. **Default source "salary"** (ISSUES #25): Both in the prompt instructions and as a code-level fallback in the schema normaliser.
+
+Verified: typecheck ✓, lint ✓ (app + eval script). Device verification needed.
+
 ## 2026-11-28 — All 12 NEW_FEATURES built
 
 All features from `NEW_FEATURES.txt.txt` implemented across 11 PRs into `staging`:
