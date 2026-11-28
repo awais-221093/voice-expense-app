@@ -136,7 +136,7 @@ export function EditEntrySheet({ uid, target, onSave, onDelete, onClose }: Props
           <AppText variant="title" style={styles.flex} accessibilityRole="header">
             {target.kind === 'edit' ? 'Edit entry' : 'Fix manually'}
           </AppText>
-          <Button title="Save" onPress={save} disabled={!amountValid} style={styles.saveBtn} />
+          <Button title="Save" onPress={save} disabled={!amountValid} style={styles.saveBtn} hitSlop={6} />
         </View>
         <ScrollView
           contentContainerStyle={[styles.content, { paddingBottom: spacing.xl + insets.bottom }]}

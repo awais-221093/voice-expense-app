@@ -25,7 +25,7 @@ import { auth } from '@/lib/firebase';
 import { formatPKR } from '@/lib/money';
 import { addMonths, startOfMonth } from '@/lib/time';
 import { useNow } from '@/lib/useNow';
-import { radius, spacing, useTheme } from '@/theme';
+import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
 
 export default function InsightsScreen() {
   const uid = auth.currentUser?.uid;
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.md, padding: spacing.lg, gap: spacing.md },
   typeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   flex: { flex: 1 },
-  bar: { gap: spacing.xs },
+  bar: { gap: spacing.xs, minHeight: MIN_TOUCH },
   pressed: { opacity: 0.6 },
   barLabels: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
   pct: { width: 40, textAlign: 'right' },
