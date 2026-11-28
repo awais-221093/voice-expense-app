@@ -80,7 +80,8 @@ function normaliseEntry(raw: Record<string, unknown>, opts: NormaliseOptions): P
 
   const description = cleanString(raw.description);
 
-  const source = cleanString(raw.source)?.toLowerCase() ?? null;
+  let source = cleanString(raw.source)?.toLowerCase() ?? null;
+  if (!source && type === 'expense') source = 'salary';
 
   // Category is always one of the user's list; anything else (or missing) becomes "other".
   const rawCategory = cleanString(raw.category)?.toLowerCase();

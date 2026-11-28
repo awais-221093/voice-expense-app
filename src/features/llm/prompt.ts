@@ -6,7 +6,7 @@ export interface ChatMessage {
 }
 
 /** Bump when the prompt changes, so llmAttempts can be compared across versions. */
-export const PROMPT_VERSION = 'v2';
+export const PROMPT_VERSION = 'v3';
 
 function systemPrompt(ctx: ExtractionContext): string {
   return `You turn one short spoken money note into structured records for a personal money log in Pakistan.
@@ -27,13 +27,14 @@ Rules:
 - amount: positive number only. Understand spoken numbers: "one fifty"=150, "twelve hundred"=1200, "2 thousand"=2000, "5k"=5000, "1.5 lakh"=150000, "dhai sau"=250, "sawa"=1.25x, "derh"=1.5x, "hazar"=1000. null if no amount was said.
 - Currency is always PKR (rupees, Rs, rupay). If another currency is clearly said, keep the number and explain in notes.
 - description: short English noun phrase, lowercase, even if the note is Urdu or mixed. Put the person's name for loans (e.g. "loan to ali"). null if nothing to describe.
-- source: where the money came from / went through. Prefer one of: ${JSON.stringify(ctx.knownSources)}; otherwise a short lowercase English word; null if not said.
+- source: where the money came from / went through. Prefer one of: ${JSON.stringify(ctx.knownSources)}; otherwise a short lowercase English word. Default to "salary" when the user does not mention a source for an expense.
 - category: one of ${JSON.stringify(ctx.categories)}; use "other" if none fit. For non-expense types use "other" unless one clearly fits.
 - person: for loans only, the other person as a short lowercase English word or name ("ali", "brother"); null for every other type or if no one is named.
 - spent_at: "YYYY-MM-DD" only if the user said a date ("yesterday", "on Monday", "kal", "parson"); otherwise null. Resolve relative to "Now" given in the message. "kal" about spending means yesterday.
 - confidence: 0 to 1, your certainty about the whole entry.
 - notes: null unless something could not be placed or a non-PKR currency was said.
-- The text comes from speech recognition: expect misheard words, missing punctuation, numbers as words or digits, Urdu script, or Roman Urdu. Output English.
+- The text comes from on-device speech-to-text which often mishears words. Common errors: "celery" instead of "salary", "X" instead of "eggs", phonetically similar substitutions, broken words, missing punctuation, numbers as words or digits. Use context to infer the correct meaning. The input may be in Urdu script, Roman Urdu, or mixed. Always output English.
+- If a word makes no sense as a purchase item but sounds like a real word (e.g. a single letter, a random noun with no amount), set confidence below 0.5 and add an explanation to notes so it goes to review.
 - If the note contains no money record at all, return {"entries":[],"notes":"<why>"}.`;
 }
 
@@ -154,6 +155,14 @@ const FEW_SHOTS: FewShot[] = [
     transcript: 'bought medicine from jazzcash',
     output: {
       entries: [e('expense', 'outflow', null, 'medicine', 'jazzcash', 'health', null, 0.6)],
+      notes: null,
+    },
+  },
+  {
+    now: '2026-03-04 Wednesday',
+    transcript: 'spent 200 on groceries',
+    output: {
+      entries: [e('expense', 'outflow', 200, 'groceries', 'salary', 'groceries')],
       notes: null,
     },
   },
