@@ -21,7 +21,12 @@ export function useCollection<T>(key: string, makeQuery: () => Query | null) {
     if (!q) return;
     return onSnapshot(
       q,
-      (s) => setSnap({ key, data: s.docs.map((d) => d.data() as T), error: null }),
+      (s) =>
+        setSnap({
+          key,
+          data: s.docs.map((d) => ({ ...(d.data() as object), id: d.id }) as T),
+          error: null,
+        }),
       (e) => {
         // Most likely a missing composite index right after deploy, or rules.
         log.error(`listener ${key}`, e);

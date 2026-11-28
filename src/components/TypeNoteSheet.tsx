@@ -1,6 +1,14 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Button } from '@/components/ui';
 import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
@@ -17,6 +25,7 @@ export function TypeNoteSheet({
   onClose: () => void;
 }) {
   const c = useTheme();
+  const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const note = text.trim();
   const submit = () => {
@@ -33,8 +42,8 @@ export function TypeNoteSheet({
         accessibilityLabel="Close"
       />
       <KeyboardAvoidingView
-        behavior="height"
-        style={[styles.sheet, { backgroundColor: c.surface }]}>
+        behavior="padding"
+        style={[styles.sheet, { backgroundColor: c.surface, paddingBottom: insets.bottom }]}>
         <View style={styles.header}>
           <Pressable
             onPress={onClose}
