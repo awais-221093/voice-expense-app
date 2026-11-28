@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CommandRow } from '@/components/CommandRow';
@@ -17,6 +17,7 @@ import { useAppLock } from '@/features/lock/appLock';
 import { useRecorder } from '@/features/recording/RecorderProvider';
 import { useNoUsableKey, useSettings } from '@/features/settings/store';
 import { auth } from '@/lib/firebase';
+import { formatPKR } from '@/lib/money';
 import { useIsOnline } from '@/lib/network';
 import { startOfMonth } from '@/lib/time';
 import { useNow } from '@/lib/useNow';
@@ -67,6 +68,25 @@ function Home({ uid }: { uid: string }) {
     open.refresh();
   }, [recent, month, open]);
 
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const collapsed = useMemo(() => new Animated.Value(0), []);
+  const wasCollapsed = useRef(false);
+  const handleScroll = useCallback(
+    (e: { nativeEvent: { contentOffset: { y: number } } }) => {
+      const y = e.nativeEvent.contentOffset.y;
+      const shouldCollapse = headerHeight > 0 && y > headerHeight;
+      if (shouldCollapse !== wasCollapsed.current) {
+        wasCollapsed.current = shouldCollapse;
+        Animated.timing(collapsed, {
+          toValue: shouldCollapse ? 1 : 0,
+          duration: 200,
+          useNativeDriver: true,
+        }).start();
+      }
+    },
+    [headerHeight, collapsed],
+  );
+
   const totals = expenseTotals(month.data, now);
   const inflow = month.data.reduce(
     (sum, e) => (e.direction === 'inflow' && e.amount ? sum + e.amount : sum),
@@ -75,16 +95,18 @@ function Home({ uid }: { uid: string }) {
 
   const header = (
     <View style={styles.header}>
-      <TotalsHeader
-        now={now}
-        today={totals.today}
-        month={totals.month}
-        inflow={inflow}
-        online={online}
-        onAltInput={isTypingDefault ? start : () => typeNote()}
-        altIcon={isTypingDefault ? 'microphone' : 'keyboard-outline'}
-        budget={budget}
-      />
+      <View onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}>
+        <TotalsHeader
+          now={now}
+          today={totals.today}
+          month={totals.month}
+          inflow={inflow}
+          online={online}
+          onAltInput={isTypingDefault ? start : () => typeNote()}
+          altIcon={isTypingDefault ? 'microphone' : 'keyboard-outline'}
+          budget={budget}
+        />
+      </View>
       {noKey && (
         // Without a key every note fails; say so before the first one is spoken.
         <Pressable
@@ -148,6 +170,8 @@ function Home({ uid }: { uid: string }) {
       />
     ) : undefined;
 
+  const hasEntries = recent.data.length > 0;
+
   return (
     <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: c.background }]}>
       <EntryList
@@ -156,7 +180,36 @@ function Home({ uid }: { uid: string }) {
         footer={footer}
         empty={empty}
         onRefresh={handleRefresh}
+        onScroll={hasEntries ? handleScroll : undefined}
+        scrollEventThrottle={hasEntries ? 16 : undefined}
       />
+      {hasEntries && (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.compactBar,
+            {
+              backgroundColor: c.primary,
+              opacity: collapsed,
+              transform: [
+                {
+                  translateY: collapsed.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [-40, 0],
+                  }),
+                },
+              ],
+            },
+          ]}>
+          <AppText variant="bodyStrong" color={c.primaryText} numberOfLines={1}>
+            Today {formatPKR(totals.today)}
+          </AppText>
+          <View style={styles.compactDot} />
+          <AppText variant="bodyStrong" color={c.primaryText} numberOfLines={1}>
+            Month {formatPKR(totals.month)}
+          </AppText>
+        </Animated.View>
+      )}
     </SafeAreaView>
   );
 }
@@ -176,4 +229,22 @@ const styles = StyleSheet.create({
   },
   flex: { flex: 1 },
   empty: { alignItems: 'center', padding: spacing.xxl },
+  compactBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    gap: spacing.md,
+  },
+  compactDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255,255,255,0.5)',
+  },
 });
