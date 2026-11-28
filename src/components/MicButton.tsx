@@ -11,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useRecorder } from '@/features/recording/RecorderProvider';
+import { useSettings } from '@/features/settings/store';
 import { useTheme } from '@/theme';
 
 export const MIC_SIZE = 64;
@@ -18,7 +19,9 @@ export const MIC_SIZE = 64;
 /** The raised centre button of the tab bar. Hold or tap per settings; works from every tab. */
 export function MicButton() {
   const c = useTheme();
-  const { phase, understanding, mode, start, release, stop } = useRecorder();
+  const { phase, understanding, mode, start, release, stop, typeNote } = useRecorder();
+  const inputMode = useSettings((s) => s.settings.inputMode);
+  const isTypingDefault = inputMode === 'typing';
   const reduceMotion = useReducedMotion();
   const pulse = useSharedValue(0);
   const listening = phase === 'listening';
@@ -38,9 +41,11 @@ export function MicButton() {
   }));
 
   const handlers =
-    mode === 'hold'
-      ? { onPressIn: start, onPressOut: release }
-      : { onPress: () => (listening ? stop() : phase === 'idle' && start()) };
+    isTypingDefault && phase === 'idle'
+      ? { onPress: () => typeNote() }
+      : mode === 'hold'
+        ? { onPressIn: start, onPressOut: release }
+        : { onPress: () => (listening ? stop() : phase === 'idle' && start()) };
 
   return (
     <View style={styles.wrap}>
@@ -49,12 +54,18 @@ export function MicButton() {
         {...handlers}
         accessibilityRole="button"
         accessibilityLabel={
-          listening ? 'Recording. Release or tap to finish' : 'Record a money note'
+          listening
+            ? 'Recording. Release or tap to finish'
+            : isTypingDefault
+              ? 'Type a money note'
+              : 'Record a money note'
         }
         accessibilityHint={
-          mode === 'hold'
-            ? 'Double tap and hold, say for example: 100 rupees for eggs from salary, then release'
-            : 'Double tap, speak, and tap again or pause to finish'
+          isTypingDefault && phase === 'idle'
+            ? 'Opens the keyboard to type a note'
+            : mode === 'hold'
+              ? 'Double tap and hold, say for example: 100 rupees for eggs from salary, then release'
+              : 'Double tap, speak, and tap again or pause to finish'
         }
         accessibilityState={{ busy: understanding }}
         // Hold-to-talk needs a confident press; presses near the edge of the 64 dp circle missed.
@@ -71,7 +82,7 @@ export function MicButton() {
           <ActivityIndicator color={c.primaryText} />
         ) : (
           <MaterialCommunityIcons
-            name={listening ? 'waveform' : 'microphone'}
+            name={listening ? 'waveform' : isTypingDefault ? 'keyboard-outline' : 'microphone'}
             size={30}
             color={c.primaryText}
           />
