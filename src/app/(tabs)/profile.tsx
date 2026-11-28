@@ -184,6 +184,23 @@ export default function ProfileScreen() {
           </Pressable>
         </Section>
 
+        <Section title="Monthly salary">
+          <SavedInput
+            key={String(settings.monthlySalary)}
+            label="Monthly salary in rupees"
+            value={settings.monthlySalary ? String(settings.monthlySalary) : ''}
+            placeholder="Not set"
+            keyboardType="number-pad"
+            onSave={(v) => {
+              const n = Number(v.replace(/[^\d.]/g, ''));
+              update({ monthlySalary: n > 0 ? Math.round(n) : null });
+            }}
+          />
+          <AppText variant="small" muted>
+            When set, the app asks each month if your salary arrived and creates an income entry.
+          </AppText>
+        </Section>
+
         <Section title="Recording">
           <Segmented
             value={settings.recordingMode}
