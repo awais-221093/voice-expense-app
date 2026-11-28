@@ -1,6 +1,13 @@
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useState, type ReactNode } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MonthSwitcher } from '@/components/MonthSwitcher';
@@ -18,7 +25,7 @@ import { auth } from '@/lib/firebase';
 import { formatPKR } from '@/lib/money';
 import { addMonths, startOfMonth } from '@/lib/time';
 import { useNow } from '@/lib/useNow';
-import { radius, spacing, useTheme } from '@/theme';
+import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
 
 export default function InsightsScreen() {
   const uid = auth.currentUser?.uid;
@@ -30,7 +37,7 @@ function Insights({ uid }: { uid: string }) {
   const c = useTheme();
   const now = useNow();
   const [month, setMonth] = useState(() => startOfMonth());
-  const { data, loading, error } = useMonthEntries(uid, month);
+  const { data, loading, error, refresh: refreshMonth } = useMonthEntries(uid, month);
   const ins = monthInsights(data, month, now);
   const net = ins.total.inflow - ins.total.outflow;
 
@@ -39,13 +46,31 @@ function Insights({ uid }: { uid: string }) {
 
   const prevStart = addMonths(month, -1);
   const prevMonth = useMonthEntries(uid, prevStart);
+
+  const [refreshing, setRefreshing] = useState(false);
+  const handleRefresh = useCallback(() => {
+    setRefreshing(true);
+    refreshMonth();
+    loans.refresh();
+    prevMonth.refresh();
+    setTimeout(() => setRefreshing(false), 600);
+  }, [refreshMonth, loans, prevMonth]);
   const prev = previousSpend(prevMonth.data, month, now);
   const change = prevMonth.loading ? null : relativeChange(ins.spent, prev.spent);
   const prevName = prevStart.toLocaleDateString('en-GB', { month: 'long' });
 
   return (
     <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: c.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            colors={[c.primary]}
+            progressBackgroundColor={c.surface}
+          />
+        }>
         <AppText variant="title">Insights</AppText>
         <MonthSwitcher month={month} onChange={setMonth} />
 
@@ -254,7 +279,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.md, padding: spacing.lg, gap: spacing.md },
   typeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   flex: { flex: 1 },
-  bar: { gap: spacing.xs },
+  bar: { gap: spacing.xs, minHeight: MIN_TOUCH },
   pressed: { opacity: 0.6 },
   barLabels: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
   pct: { width: 40, textAlign: 'right' },

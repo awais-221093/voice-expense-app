@@ -44,7 +44,7 @@ function Activity({ uid }: { uid: string }) {
   const category = params.category || null;
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
-  const { data, loading, error } = useMonthEntries(uid, month);
+  const { data, loading, error, refresh } = useMonthEntries(uid, month);
 
   const q = search.trim().toLowerCase();
   const entries = data.filter(
@@ -112,7 +112,7 @@ function Activity({ uid }: { uid: string }) {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: c.background }]}>
-      <EntryList entries={entries} header={header} empty={empty} />
+      <EntryList entries={entries} header={header} empty={empty} onRefresh={refresh} />
     </SafeAreaView>
   );
 }

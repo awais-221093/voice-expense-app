@@ -1,5 +1,5 @@
-import type { ReactElement } from 'react';
-import { SectionList, StyleSheet, View } from 'react-native';
+import { useCallback, useState, type ReactElement } from 'react';
+import { RefreshControl, SectionList, StyleSheet, View } from 'react-native';
 
 import { EntryRow } from '@/components/EntryRow';
 import { AppText } from '@/components/ui';
@@ -7,7 +7,7 @@ import type { Entry } from '@/features/entries/types';
 import { useRecorder } from '@/features/recording/RecorderProvider';
 import { formatPKR } from '@/lib/money';
 import { formatDayHeading, localISODate } from '@/lib/time';
-import { spacing } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 
 interface Section {
   title: string;
@@ -21,13 +21,26 @@ export function EntryList({
   header,
   footer,
   empty,
+  onRefresh,
 }: {
   entries: Entry[];
   header?: ReactElement;
   footer?: ReactElement;
   empty?: ReactElement;
+  onRefresh?: () => void;
 }) {
+  const c = useTheme();
   const { openSheet, repeatEntry } = useRecorder();
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = useCallback(() => {
+    if (!onRefresh) return;
+    setRefreshing(true);
+    onRefresh();
+    // Firestore listeners update synchronously from cache; the spinner is a UX signal.
+    setTimeout(() => setRefreshing(false), 600);
+  }, [onRefresh]);
+
   return (
     <SectionList
       sections={groupByDay(entries)}
@@ -39,6 +52,16 @@ export function EntryList({
       ListHeaderComponent={header}
       ListFooterComponent={footer}
       ListEmptyComponent={empty}
+      refreshControl={
+        onRefresh ? (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            colors={[c.primary]}
+            progressBackgroundColor={c.surface}
+          />
+        ) : undefined
+      }
       renderSectionHeader={({ section }) => (
         <View style={styles.header} accessibilityRole="header">
           <AppText variant="label" muted>

@@ -27,6 +27,7 @@ export function Button({
   kind = 'primary',
   disabled,
   style,
+  hitSlop,
   accessibilityHint,
 }: {
   title: string;
@@ -34,6 +35,7 @@ export function Button({
   kind?: 'primary' | 'secondary' | 'danger' | 'ghost';
   disabled?: boolean;
   style?: ViewStyle;
+  hitSlop?: number;
   accessibilityHint?: string;
 }) {
   const c = useTheme();
@@ -53,6 +55,7 @@ export function Button({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
+      hitSlop={hitSlop}
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 },
