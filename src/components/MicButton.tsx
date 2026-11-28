@@ -78,7 +78,7 @@ export function MicButton() {
             transform: [{ scale: pressed || listening ? 1.08 : 1 }],
           },
         ]}>
-        {phase === 'stopping' || understanding ? (
+        {phase === 'stopping' ? (
           <ActivityIndicator color={c.primaryText} />
         ) : (
           <MaterialCommunityIcons

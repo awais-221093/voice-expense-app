@@ -40,7 +40,7 @@ function Home({ uid }: { uid: string }) {
   const c = useTheme();
   const online = useIsOnline();
   const now = useNow();
-  const { openSheet, mode, typeNote, startHandsFree, showToast } = useRecorder();
+  const { openSheet, mode, typeNote, startHandsFree, showToast, watchingCommandId } = useRecorder();
   const inputMode = useSettings((s) => s.settings.inputMode);
   const categoryLimits = useSettings((s) => s.settings.categoryLimits);
 
@@ -183,33 +183,37 @@ function Home({ uid }: { uid: string }) {
           <MaterialCommunityIcons name="chevron-right" size={24} color={c.textMuted} />
         </Pressable>
       )}
-      {open.data.length > 0 && (
-        <View style={styles.attention}>
-          <AppText variant="label" muted>
-            NEEDS ATTENTION
-          </AppText>
-          {(showAllOpen ? open.data : open.data.slice(0, ATTENTION_PREVIEW)).map((cmd) => (
-            <CommandRow
-              key={cmd.id}
-              command={cmd}
-              online={online}
-              now={now}
-              onRetry={() => requeueCommand(uid, cmd.id)}
-              onFix={() => openSheet({ kind: 'manual', command: cmd })}
-              onDismiss={() => dismissCommand(uid, cmd.id)}
-            />
-          ))}
-          {open.data.length > ATTENTION_PREVIEW && (
-            <Button
-              title={
-                showAllOpen ? 'Show less' : `Show ${open.data.length - ATTENTION_PREVIEW} more`
-              }
-              kind="ghost"
-              onPress={() => setShowAllOpen((v) => !v)}
-            />
-          )}
-        </View>
-      )}
+      {(() => {
+        const visible = open.data.filter((cmd) => cmd.id !== watchingCommandId);
+        if (!visible.length) return null;
+        return (
+          <View style={styles.attention}>
+            <AppText variant="label" muted>
+              NEEDS ATTENTION
+            </AppText>
+            {(showAllOpen ? visible : visible.slice(0, ATTENTION_PREVIEW)).map((cmd) => (
+              <CommandRow
+                key={cmd.id}
+                command={cmd}
+                online={online}
+                now={now}
+                onRetry={() => requeueCommand(uid, cmd.id)}
+                onFix={() => openSheet({ kind: 'manual', command: cmd })}
+                onDismiss={() => dismissCommand(uid, cmd.id)}
+              />
+            ))}
+            {visible.length > ATTENTION_PREVIEW && (
+              <Button
+                title={
+                  showAllOpen ? 'Show less' : `Show ${visible.length - ATTENTION_PREVIEW} more`
+                }
+                kind="ghost"
+                onPress={() => setShowAllOpen((v) => !v)}
+              />
+            )}
+          </View>
+        );
+      })()}
     </View>
   );
 

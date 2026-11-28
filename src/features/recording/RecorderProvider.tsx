@@ -36,6 +36,8 @@ interface RecorderContext {
   phase: RecorderPhase;
   /** The LLM is working on the command just spoken. */
   understanding: boolean;
+  /** ID of the command the toast is currently showing results for. */
+  watchingCommandId: string | null;
   mode: 'hold' | 'tap';
   start: () => void;
   /** Tap-mode recording regardless of the setting (launcher shortcut: no finger is holding). */
@@ -248,6 +250,7 @@ export function RecorderProvider({ uid, children }: { uid: string; children: Rea
   const value: RecorderContext = {
     phase: recorder.phase,
     understanding: !!watchedId && inFlight.includes(watchedId),
+    watchingCommandId: watchedId,
     mode: settings.recordingMode,
     start: () => void start(),
     startHandsFree: () => void start('tap'),
