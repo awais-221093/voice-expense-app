@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -58,6 +58,12 @@ function Home({ uid }: { uid: string }) {
   const month = useMonthEntries(uid, startOfMonth(now));
   const recent = useRecentEntries(uid, RECENT);
   const open = useOpenCommands(uid);
+  const handleRefresh = useCallback(() => {
+    recent.refresh();
+    month.refresh();
+    open.refresh();
+  }, [recent, month, open]);
+
   const totals = expenseTotals(month.data, now);
   const inflow = month.data.reduce(
     (sum, e) => (e.direction === 'inflow' && e.amount ? sum + e.amount : sum),
@@ -145,7 +151,13 @@ function Home({ uid }: { uid: string }) {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: c.background }]}>
-      <EntryList entries={recent.data} header={header} footer={footer} empty={empty} />
+      <EntryList
+        entries={recent.data}
+        header={header}
+        footer={footer}
+        empty={empty}
+        onRefresh={handleRefresh}
+      />
     </SafeAreaView>
   );
 }

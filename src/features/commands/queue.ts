@@ -14,6 +14,10 @@ import { commitProcessingResult, requeueCommand } from './repo';
 import { planCommandResult } from './status';
 import type { Command } from './types';
 
+/** Minimum gap between consecutive LLM calls to stay under provider rate limits. */
+const INTER_CALL_MS = 1_500;
+const delay = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
 /** Ids currently being sent to the LLM — lets the UI show "Understanding…". */
 export const useInFlight = create<{ ids: string[] }>()(() => ({ ids: [] }));
 const setInFlight = (id: string, on: boolean) =>
@@ -91,7 +95,10 @@ export function useProcessingQueue(uid: string, open: Command[]) {
         .filter((c) => !c.nextRetryAt || c.nextRetryAt.toMillis() <= now)
         .filter((c) => handled.current.get(c.id) !== c.updatedAt.toMillis())
         .sort((a, b) => a.createdAt.toMillis() - b.createdAt.toMillis());
-      for (const cmd of due) {
+      for (let i = 0; i < due.length; i++) {
+        const cmd = due[i];
+        // Space out LLM calls to respect provider rate limits when many commands queue up.
+        if (i > 0) await delay(INTER_CALL_MS);
         handled.current.set(cmd.id, cmd.updatedAt.toMillis());
         setInFlight(cmd.id, true);
         try {

@@ -32,6 +32,9 @@ Product spec: `VOICE_EXPENSE_APP_PLAN (2).md` (source of truth). Future dashboar
   When you start it, set its status to `in progress (PR #n)`. Remove the row once its PR is merged.
 
 ## Working rules
+- **Ask questions inline, not in bulk.** When planning or building a feature and you need the
+  user's input, use the `AskUserQuestion` tool to ask during the session — one feature at a time,
+  as you reach it. Never dump a wall of questions for all features at once.
 - **Installs and builds:** by default the user runs them — add the command to `COMMANDS.md` and
   tell the user. Run them yourself only when the user asks (as they did for the first install),
   and still record every command in `COMMANDS.md`. Use `npx expo install` for packages.

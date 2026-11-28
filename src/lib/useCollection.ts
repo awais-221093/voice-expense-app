@@ -1,5 +1,5 @@
 import { onSnapshot, type Query } from '@react-native-firebase/firestore';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { log } from '@/lib/debugLog';
 
@@ -15,6 +15,7 @@ interface Snapshot<T> {
  */
 export function useCollection<T>(key: string, makeQuery: () => Query | null) {
   const [snap, setSnap] = useState<Snapshot<T> | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     const q = makeQuery();
@@ -35,12 +36,15 @@ export function useCollection<T>(key: string, makeQuery: () => Query | null) {
     );
     // makeQuery is intentionally keyed by `key`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, refreshKey]);
 
   const current = snap?.key === key ? snap : null;
   // A shared empty array keeps `data` referentially stable while loading (safe for memo deps).
   const data: T[] = current?.data ?? EMPTY;
-  return { data, loading: !current, error: current?.error ?? null };
+
+  const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
+
+  return { data, loading: !current, error: current?.error ?? null, refresh };
 }
 
 const EMPTY: never[] = [];
