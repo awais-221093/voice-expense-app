@@ -50,6 +50,8 @@ export function useVoiceRecorder(callbacks: Callbacks) {
   const lastHeard = useRef(0);
   const discard = useRef(false);
   const errored = useRef(false);
+  /** True after an intentional stop/release — late errors from the recognizer shutting down are ignored. */
+  const stopping = useRef(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const clearTimer = () => {
@@ -58,12 +60,14 @@ export function useVoiceRecorder(callbacks: Callbacks) {
   };
 
   const stop = useCallback(() => {
+    stopping.current = true;
     clearTimer();
     setPhase((p) => (p === 'idle' ? p : 'stopping'));
     ExpoSpeechRecognitionModule.stop();
   }, []);
 
   const cancel = useCallback(() => {
+    stopping.current = true;
     discard.current = true;
     clearTimer();
     ExpoSpeechRecognitionModule.abort();
@@ -75,6 +79,7 @@ export function useVoiceRecorder(callbacks: Callbacks) {
       interim.current = '';
       discard.current = false;
       errored.current = false;
+      stopping.current = false;
       opts.current = o;
       startedAt.current = Date.now();
       lastHeard.current = Date.now() + FIRST_WORD_GRACE_MS;
@@ -126,9 +131,15 @@ export function useVoiceRecorder(callbacks: Callbacks) {
   });
 
   useSpeechRecognitionEvent('error', (e) => {
-    // no-speech / aborted are normal outcomes, handled in 'end'.
     const code = String(e.error);
+    // no-speech / aborted are normal outcomes, handled in 'end'.
     if (code === 'no-speech' || code === 'speech-timeout' || code === 'aborted') return;
+    // Android often sends a "client" error when the recognizer is stopped intentionally.
+    // If we have transcript, deliver it instead of showing an error.
+    if (stopping.current) {
+      log.warn('speech error (during stop, ignoring)', { error: code, message: e.message });
+      return;
+    }
     errored.current = true;
     log.warn('speech error', { error: code, message: e.message });
     const kind: RecorderError =
@@ -152,6 +163,7 @@ export function useVoiceRecorder(callbacks: Callbacks) {
   // 'end' always fires last, including after errors.
   useSpeechRecognitionEvent('end', () => {
     clearTimer();
+    stopping.current = false;
     const transcript = joinText(finals.current, interim.current);
     const o = opts.current;
     setPhase('idle');
