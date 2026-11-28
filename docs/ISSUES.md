@@ -14,6 +14,13 @@ Status: **open** · **blocked (user)** · **verify (device)** · **closed**. Clo
 | 12 | open | npm 12 blocked postinstall scripts for `@firebase/util`, `protobufjs` (web Firebase SDK, not used on Android) and `esbuild` (tsx still works). | Only act if a build or `npm run eval` fails: `npm install-scripts approve <pkg>`. |
 | 13 | verify (device) | Hold-to-talk on the tab-bar mic: the 64 dp button is smaller than the old 112 dp one. hitSlop raised 8 → 14 dp (UX U6). | Try it one-handed; enlarge the circle if presses still miss. |
 | 14 | open | Activity/Insights load a whole month per query (no pagination). Fine for personal volume (hundreds of entries). | Revisit only if months get very large. |
+| 16 | verify (device) | formatPKR spacing: `₨` now has a space before the number. | Check all amounts show `₨ 1,250` with space. |
+| 17 | verify (device) | TypeNoteSheet hides behind keyboard on Android. `behavior="padding"` + safe-area inset. | Open "Type a note" with keyboard up. |
+| 18 | verify (device) | EditEntrySheet Delete button hidden behind Android nav bar. Added safe-area bottom padding. | Edit entry → scroll to bottom → Delete visible. |
+| 19 | verify (device) | Save button too big in EditEntrySheet header. Reduced to `minHeight: 36`. | Open edit entry → Save button proportional to title. |
+| 20 | verify (device) | "found duplicate keys" on Home render. `useCollection` now uses Firestore doc ID as `id`. | Check console for the warning on Home. |
+| 21 | verify (device) | STT "client side error" on mic release. Errors during intentional stop are now ignored. | Record → release → transcript should process. |
+| 22 | verify (device) | Mic permission dialog on first login. Deferred to first mic press. | Log in as new user → no immediate permission screen. |
 
 ## Closed
 | # | Issue | Resolution |
