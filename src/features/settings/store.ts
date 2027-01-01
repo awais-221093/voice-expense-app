@@ -98,7 +98,9 @@ export const useSettings = create<SettingsState>()((set, get) => ({
 
 /** Starts syncing settings for the signed-in user. Returns an unsubscribe function. */
 export function startSettingsSync(uid: string): () => void {
-  useSettings.setState({ uid });
+  // Start from defaults: the store outlives a sign-out, and the last account's salary, budget and
+  // lists must not show up in (or be edited into) this one.
+  useSettings.setState({ uid, settings: DEFAULT_SETTINGS });
 
   Promise.all(
     PROVIDER_IDS.map((p) => SecureStore.getItemAsync(keyName(p))),
