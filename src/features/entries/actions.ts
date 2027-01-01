@@ -1,6 +1,8 @@
 // Entry actions with their feedback (confirm, toast, Undo), shared by every screen that lists entries.
+import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
+import type { EntryFilter } from '@/features/llm/assistant';
 import { formatPKR } from '@/lib/money';
 import { showToast } from '@/lib/toast';
 
@@ -16,6 +18,12 @@ export function describeEntry(e: Entry): string {
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+/** Shows exactly these entries. Every field is named, so an older link's values never linger. */
+export function openInActivity(filter: EntryFilter) {
+  const params = Object.fromEntries(Object.entries(filter).map(([k, v]) => [k, v ?? undefined]));
+  router.navigate({ pathname: '/activity', params: { ...params, month: undefined } });
 }
 
 /** Soft delete with an Undo snackbar. */
