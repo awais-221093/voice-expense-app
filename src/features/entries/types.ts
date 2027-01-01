@@ -30,3 +30,8 @@ export interface Entry extends EntryFields {
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
+
+/** A change to some fields of an entry. */
+export type EntryPatch = Partial<
+  EntryFields & Pick<Entry, 'needsReview' | 'reviewReason' | 'deleted'>
+>;
