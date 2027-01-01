@@ -14,13 +14,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChatInput } from '@/components/ChatInput';
 import { ChatMessage, ReplyBubble } from '@/components/ChatMessage';
+import { QuickNotes } from '@/components/QuickNotes';
 import { AppText, Chip } from '@/components/ui';
 import { entryToAsk } from '@/features/chat/amount';
+import { FREQUENT_DAYS, frequentNotes, type QuickNote } from '@/features/chat/frequent';
 import { askAmount, replyTo, totalsLine } from '@/features/chat/reply';
 import { useCommandHistory } from '@/features/commands/hooks';
 import { createCommand } from '@/features/commands/repo';
 import type { Command } from '@/features/commands/types';
-import { useEntriesSince, useMonthEntries } from '@/features/entries/hooks';
+import { useEntriesFrom, useEntriesSince } from '@/features/entries/hooks';
 import type { Entry } from '@/features/entries/types';
 import { useAppLock } from '@/features/lock/appLock';
 import { useNoteRecorder, type Notice } from '@/features/recording/useNoteRecorder';
@@ -28,7 +30,7 @@ import { useNoUsableKey, useSettings } from '@/features/settings/store';
 import { auth } from '@/lib/firebase';
 import { haptics } from '@/lib/haptics';
 import { useIsOnline } from '@/lib/network';
-import { formatDayHeading, localISODate, startOfDay, startOfMonth } from '@/lib/time';
+import { formatDayHeading, localISODate, startOfDay } from '@/lib/time';
 import { useNow } from '@/lib/useNow';
 import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
 
@@ -54,7 +56,8 @@ function Chat({ uid }: { uid: string }) {
   const results = useEntriesSince(uid, oldest ? startOfDay(oldest.createdAt.toDate()) : null);
   const byCommand = groupByCommand(results.data);
   const monthlyBudget = useSettings((s) => s.settings.monthlyBudget);
-  const month = useMonthEntries(uid, startOfMonth(now));
+  // Covers this month's totals and the habits behind the quick buttons.
+  const recent = useEntriesFrom(uid, daysAgo(now, FREQUENT_DAYS));
   // Older replies stay short: their totals would be out of date.
   const newestExpense = commands.find((cmd) =>
     byCommand.get(cmd.id)?.some((e) => !e.deleted && e.type === 'expense' && e.amount !== null),
@@ -75,18 +78,32 @@ function Chat({ uid }: { uid: string }) {
   const list = useRef<FlatList<Command>>(null);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
 
-  function send(note: string, meta: Parameters<typeof createCommand>[2]) {
+  function send(
+    note: string,
+    meta: Parameters<typeof createCommand>[2],
+    extra: Parameters<typeof createCommand>[3] = { replyTo: target?.id ?? null },
+  ) {
     setNotice(null);
-    setSentId(createCommand(uid, note, meta, { replyTo: target?.id ?? null }));
+    setSentId(createCommand(uid, note, meta, extra));
     setAskedId(null);
     if (commands.length) list.current?.scrollToOffset({ offset: 0, animated: true });
   }
+
+  const typedMeta = {
+    sttEngine: 'typed',
+    locale: sttLocale,
+    recordingMode: 'typed',
+  } as const;
 
   function sendTyped() {
     const note = text.trim();
     if (!note) return;
     setText('');
-    send(note, { sttEngine: 'typed', locale: sttLocale, recordingMode: 'typed' });
+    send(note, typedMeta);
+  }
+
+  function sendQuick({ label, preset }: QuickNote) {
+    send(label, typedMeta, { preset });
   }
 
   const recorder = useNoteRecorder({ onNote: send, onNotice: setNotice });
@@ -191,8 +208,8 @@ function Chat({ uid }: { uid: string }) {
                     entries={entries}
                     reply={replyTo(item, entries, online, now)}
                     totals={
-                      item === newestExpense && !month.loading
-                        ? totalsLine(month.data, monthlyBudget, now)
+                      item === newestExpense && !recent.loading
+                        ? totalsLine(recent.data, monthlyBudget, now)
                         : undefined
                     }
                     onAddAmount={
@@ -226,6 +243,9 @@ function Chat({ uid }: { uid: string }) {
           </View>
         )}
 
+        {!text && !target && phase === 'idle' && (
+          <QuickNotes notes={frequentNotes(recent.data)} onSend={sendQuick} />
+        )}
         <ChatInput
           ref={input}
           text={text}
@@ -246,6 +266,9 @@ function Chat({ uid }: { uid: string }) {
     </KeyboardAvoidingView>
   );
 }
+
+const daysAgo = (now: Date, days: number) =>
+  new Date(now.getFullYear(), now.getMonth(), now.getDate() - days);
 
 function groupByCommand(entries: Entry[]): Map<string, Entry[]> {
   const map = new Map<string, Entry[]>();
