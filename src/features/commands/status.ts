@@ -1,5 +1,10 @@
 // Pure status rules (plan §4 "Status lifecycle"). No Firebase imports, so it is easy to test.
-import type { ExtractionOutcome, ParsedEntry } from '@/features/llm/types';
+import {
+  PROVIDER_IDS,
+  type ExtractionOutcome,
+  type ParsedEntry,
+  type ProviderId,
+} from '@/features/llm/types';
 
 import type { CommandStatus } from './types';
 
@@ -87,9 +92,17 @@ export function pendingLabel(
   return min <= 1 ? 'Retrying in a moment' : `Retrying in ${min} min`;
 }
 
-const PROVIDER_NAME: Record<string, string> = { groq: 'Groq', openrouter: 'OpenRouter' };
+const PROVIDER_NAME: Record<ProviderId, string> = {
+  groq: 'Groq',
+  openrouter: 'OpenRouter',
+  openai: 'OpenAI',
+  anthropic: 'Anthropic',
+  gemini: 'Gemini',
+};
+const PROVIDER = PROVIDER_IDS.join('|');
 const providerIn = (reason: string) =>
-  PROVIDER_NAME[reason.match(/\b(groq|openrouter)\b/)?.[1] ?? ''] ?? 'the AI provider';
+  PROVIDER_NAME[reason.match(new RegExp(`\\b(${PROVIDER})\\b`))?.[1] as ProviderId] ??
+  'the AI provider';
 
 /** True when the fix is in Profile (API key or model name), not in the note itself. */
 export function isSetupProblem(reason: string | null): boolean {
@@ -103,7 +116,7 @@ export function isSetupProblem(reason: string | null): boolean {
 export function describeReason(reason: string | null): string {
   if (!reason) return 'Something went wrong.';
   const provider = providerIn(reason);
-  if (/no (groq|openrouter) API key/.test(reason))
+  if (new RegExp(`no (${PROVIDER}) API key`).test(reason))
     return `Add your ${provider} API key in Profile.`;
   if (reason.includes('invalid API key'))
     return `Your ${provider} API key was rejected. Check it in Profile.`;
