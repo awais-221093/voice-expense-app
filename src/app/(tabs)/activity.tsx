@@ -6,12 +6,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { EntryList } from '@/components/EntryList';
 import { MonthSwitcher } from '@/components/MonthSwitcher';
 import { SkeletonRows } from '@/components/SkeletonRows';
-import { AppText, Chip } from '@/components/ui';
-import { useMonthEntries } from '@/features/entries/hooks';
+import { AppText, Button, Chip } from '@/components/ui';
+import {
+  describeFilter,
+  filterFromParams,
+  formatPeriod,
+  matchesFilter,
+} from '@/features/entries/filter';
+import { useEntriesBetween } from '@/features/entries/hooks';
 import type { Entry } from '@/features/entries/types';
+import type { EntryFilter } from '@/features/llm/assistant';
 import { auth } from '@/lib/firebase';
 import { formatPKR } from '@/lib/money';
-import { startOfMonth } from '@/lib/time';
+import { addMonths, parseISODate, startOfMonth } from '@/lib/time';
 import { useNow } from '@/lib/useNow';
 import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
 
@@ -26,6 +33,22 @@ const FILTERS = {
 } satisfies Record<string, { label: string; match: (e: Entry) => boolean }>;
 type Filter = keyof typeof FILTERS;
 
+const NO_FILTER = {
+  type: undefined,
+  direction: undefined,
+  category: undefined,
+  source: undefined,
+  person: undefined,
+  text: undefined,
+  from: undefined,
+  to: undefined,
+};
+
+const dayAfter = (iso: string) => {
+  const d = parseISODate(iso);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+};
+
 export default function ActivityScreen() {
   const uid = auth.currentUser?.uid;
   return uid ? <Activity uid={uid} /> : null;
@@ -33,23 +56,32 @@ export default function ActivityScreen() {
 
 /**
  * Full history, one month at a time, with type filters and search. Month and category live in
- * the route params, so Insights can link straight to "food in October".
+ * the route params, so Insights can link straight to "food in October". An answer in the chat links
+ * here with its own filter and days instead (`from`, `to`).
  */
 function Activity({ uid }: { uid: string }) {
   const c = useTheme();
   const now = useNow();
-  const params = useLocalSearchParams<{ month?: string; category?: string }>();
+  const params = useLocalSearchParams<
+    { month?: string } & Partial<Record<keyof EntryFilter, string>>
+  >();
+  const answer = filterFromParams(params);
   const month = params.month ? new Date(Number(params.month)) : startOfMonth(now);
   const setMonth = (d: Date) => router.setParams({ month: String(d.getTime()) });
-  const category = params.category || null;
+  const category = (!answer && params.category) || null;
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
-  const { data, loading, error, refresh } = useMonthEntries(uid, month);
+  const { data, loading, error, refresh } = useEntriesBetween(
+    uid,
+    answer ? parseISODate(answer.from) : month,
+    answer ? dayAfter(answer.to) : addMonths(month, 1),
+  );
 
   const q = search.trim().toLowerCase();
   const entries = data.filter(
     (e) =>
       FILTERS[filter].match(e) &&
+      (!answer || matchesFilter(e, answer)) &&
       (!category || (e.category ?? 'other') === category) &&
       (!q ||
         [e.description, e.source, e.category, e.type].some((v) => v?.toLowerCase().includes(q))),
@@ -59,7 +91,16 @@ function Activity({ uid }: { uid: string }) {
   const header = (
     <View style={styles.header}>
       <AppText variant="title">Activity</AppText>
-      <MonthSwitcher month={month} onChange={setMonth} />
+      {answer ? (
+        <View style={styles.answer}>
+          <AppText variant="bodyStrong" style={styles.answerText}>
+            {describeFilter(answer)} · {formatPeriod(answer.from, answer.to)}
+          </AppText>
+          <Button title="Show all" kind="ghost" onPress={() => router.setParams(NO_FILTER)} />
+        </View>
+      ) : (
+        <MonthSwitcher month={month} onChange={setMonth} />
+      )}
       <TextInput
         style={[
           styles.search,
@@ -106,7 +147,7 @@ function Activity({ uid }: { uid: string }) {
     <SkeletonRows />
   ) : (
     <AppText muted style={styles.empty}>
-      {error ?? 'Nothing here for this month.'}
+      {error ?? (answer ? 'Nothing here.' : 'Nothing here for this month.')}
     </AppText>
   );
 
@@ -127,6 +168,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     fontSize: 16,
   },
+  answer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  answerText: { flex: 1 },
   chips: { gap: spacing.sm },
   empty: { textAlign: 'center', padding: spacing.xxl },
 });

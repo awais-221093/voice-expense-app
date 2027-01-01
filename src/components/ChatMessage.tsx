@@ -12,6 +12,7 @@ import { useEntry } from '@/features/entries/hooks';
 import { matchesPatch } from '@/features/entries/patch';
 import { patchEntry, setEntriesDeleted } from '@/features/entries/repo';
 import type { Entry } from '@/features/entries/types';
+import type { EntryFilter } from '@/features/llm/assistant';
 import { useSettings } from '@/features/settings/store';
 import { formatTime } from '@/lib/time';
 import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
@@ -43,11 +44,18 @@ export function ChatMessage({
   const typed = command.meta.sttEngine === 'typed';
   const live = entries.filter((e) => !e.deleted);
   const failed = reply.state === 'failed';
-  const openReply = failed
-    ? () => router.push({ pathname: '/entry', params: { commandId: command.id } })
-    : live.length === 1
-      ? () => openEntry(live[0].id)
-      : undefined;
+  const filter = command.reply?.kind === 'answer' ? command.reply.filter : null;
+  const showEntries =
+    filter &&
+    (() =>
+      router.navigate({ pathname: '/activity', params: { ...noNulls(filter), month: undefined } }));
+  const openReply = showEntries
+    ? showEntries
+    : failed
+      ? () => router.push({ pathname: '/entry', params: { commandId: command.id } })
+      : live.length === 1
+        ? () => openEntry(live[0].id)
+        : undefined;
 
   return (
     <View style={styles.pair}>
@@ -64,7 +72,13 @@ export function ChatMessage({
       <ReplyBubble
         reply={reply}
         onPress={openReply}
-        hint={failed ? 'Opens a form to add it yourself' : 'Opens the details'}
+        hint={
+          filter
+            ? 'Shows these entries'
+            : failed
+              ? 'Opens a form to add it yourself'
+              : 'Opens the details'
+        }
         announce={announce}>
         {entries.map((e) =>
           e.deleted ? (
@@ -91,7 +105,11 @@ export function ChatMessage({
             }
           />
         )}
-        {command.reply && <EditedEntry uid={uid} edit={command.reply} />}
+        {command.reply?.kind === 'edit' && <EditedEntry uid={uid} edit={command.reply} />}
+        {reply.lines?.map((l) => (
+          <AppText key={l}>{l}</AppText>
+        ))}
+        {showEntries && <Action title="Show entries" onPress={showEntries} />}
         {reply.state === 'ask' && onAddAmount && (
           <Action title="Add amount" onPress={onAddAmount} />
         )}
@@ -131,6 +149,7 @@ export function ReplyBubble({
   const { icon, color } = {
     pending: { icon: 'clock-outline' as const, color: c.textMuted },
     saved: { icon: 'check-circle' as const, color: c.inflow },
+    answer: { icon: 'information' as const, color: c.primary },
     ask: { icon: 'help-circle' as const, color: c.review },
     review: { icon: 'alert-circle' as const, color: c.review },
     failed: { icon: 'close-circle' as const, color: c.danger },
@@ -172,6 +191,10 @@ export function ReplyBubble({
     </Pressable>
   );
 }
+
+/** Route params: every filter field is named, so an older link's values never linger. */
+const noNulls = (f: EntryFilter) =>
+  Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v ?? undefined]));
 
 /** The entry a message changed, as it is now, with Undo while that change is still in place. */
 function EditedEntry({ uid, edit }: { uid: string; edit: EditReply }) {

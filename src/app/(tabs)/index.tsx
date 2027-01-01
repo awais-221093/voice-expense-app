@@ -235,7 +235,7 @@ function Chat({ uid }: { uid: string }) {
               ) : (
                 <AppText muted style={styles.hint}>
                   {history.error ??
-                    `Type an expense, or ${recorder.mode} the mic and say it.\ne.g. “100 for eggs from salary”`}
+                    `Type an expense, or ${recorder.mode} the mic and say it.\ne.g. “100 for eggs from salary”\n\nOr ask: “How much did I spend this week?”`}
                 </AppText>
               )}
             </View>
