@@ -73,13 +73,16 @@ export interface AttemptRecord {
   usage: TokenUsage | null;
 }
 
-export type ExtractionOutcome =
-  | { kind: 'parsed'; entries: ParsedEntry[]; notes: string | null }
+/** Why the AI gave no usable reply. */
+export type LlmFailure =
   | { kind: 'invalid_json'; reason: string }
   /** Network, timeout, 5xx, 429: retry later with backoff. */
   | { kind: 'transient'; reason: string }
   /** 401/403/400, missing key: do not retry automatically. */
   | { kind: 'fatal'; reason: string };
+
+export type ExtractionOutcome =
+  { kind: 'parsed'; entries: ParsedEntry[]; notes: string | null } | LlmFailure;
 
 export interface ExtractionResult {
   attempts: AttemptRecord[];
