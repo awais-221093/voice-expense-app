@@ -52,7 +52,7 @@ the APK and no backend work. Found by reading the code; nothing was reproduced o
 ## Findings
 | # | Sev | Where | Problem | Fix | Status |
 |---|---|---|---|---|---|
-| D1 | high | `entries/repo.ts` `createSalaryEntry` | The salary entry is written with type `income`, which is not in the data model. Firestore rules reject it, so the salary disappears after sync, and Insights crashes while it is in the local cache (`byType["income"]` is undefined). | Use `other` + `inflow` (valid today); Insights tolerates unknown types. | open |
+| D1 | high | `entries/repo.ts` `createSalaryEntry` | The salary entry is written with type `income`, which is not in the data model. Firestore rules reject it, so the salary disappears after sync, and Insights crashes while it is in the local cache (`byType["income"]` is undefined). | Use `other` + `inflow` (valid today); Insights tolerates unknown types. | fixed (`fix/salary-entry`) |
 | D2 | high | `llm/insightsPrompt.ts`, `ai-insights.tsx` | The AI reply is shown without checking its shape: a reply without `tips` or `points` crashes the screen. 1000 tokens also cuts long replies off. | Validate with zod; allow more tokens; readable errors. | open |
 | D3 | medium | `settings/store.ts` `startSettingsSync` | Signing in with another account keeps the previous account's salary, budget and lists in memory, and shows them until (or unless) the new account has settings. | Reset to defaults when the account changes. | open |
 | D4 | medium | `llm/providers.ts` `doFetch` | The timeout stops once headers arrive. If the body stalls, the call never ends and the whole note queue hangs. | Keep the timeout until the body is read. | open |
