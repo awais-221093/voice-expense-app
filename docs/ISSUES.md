@@ -21,10 +21,10 @@ Status: **open** · **blocked (user)** · **verify (device)** · **closed**. Clo
 | 20 | verify (device) | "found duplicate keys" on Home render. `useCollection` now uses Firestore doc ID as `id`. | Check console for the warning on Home. |
 | 21 | verify (device) | STT "client side error" on mic release. Errors during intentional stop are now ignored. | Record → release → transcript should process. |
 | 22 | verify (device) | Mic permission dialog on first login. Deferred to first mic press. | Log in as new user → no immediate permission screen. |
-
 | 23 | closed | STT transcription errors not corrected by LLM (e.g. "celery" instead of "salary"). | Fixed in prompt v3: added explicit STT guidance, low-confidence flagging, and default source rule. |
 | 24 | closed | Three simultaneous loaders (mic icon + toast + Needs Attention card) while processing. | Mic shows icon instead of spinner during understanding; Needs Attention hides the toast-watched command. |
 | 25 | closed | Default source missing for expenses; meaningless STT items not flagged. | Prompt v3: default source is "salary"; schema normaliser enforces it; low-confidence items flagged for review. |
+| 26 | verify (device) | A clean checkout couldn't build: `assets/images/logo.png` (sign-in) was never committed. `datetimepicker` and `react-native-svg` were used but missing from `package.json`, so they were not linked into the APK. Both fixed 2027-01-01. | `npm run prebuild:clean` + rebuild, then open an entry (date picker) and Insights (pie chart). |
 
 ## Closed
 | # | Issue | Resolution |
