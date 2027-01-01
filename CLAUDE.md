@@ -103,6 +103,17 @@ Fix only confirmed findings, one branch + PR each, and mark them fixed in the do
   In the app, API keys live in SecureStore only.
 - Dev machine is Windows: no Python; Bash is Git Bash. Prefer Node one-liners for scripted edits.
 
+## React Native and security rules
+- **Anything in the APK can be read.** Never put a secret in code, `app.json`, `EXPO_PUBLIC_*` or assets.
+  User secrets go in SecureStore only, and never in URLs, logs or Firestore.
+- Treat AI replies, deep-link params and Firestore data as untrusted: validate the shape (zod) before rendering.
+- Every network call has a timeout that covers the body. HTTPS only.
+- `android/` is generated: change native behaviour in `app.json` or `plugins/`, never by hand.
+  Keep R8, `allowBackup: false` and `blockedPermissions` on; a new permission needs a reason.
+- A package that is imported must be in `package.json` (`npx expo install`), or it isn't linked into the APK.
+- Lists use `FlatList`/`SectionList`, animations run on the UI thread (reanimated), touch targets are at least 48 dp.
+- No `console.*` in app code; use `log` from `src/lib/debugLog.ts`, and never log notes, amounts or keys.
+
 ## Before declaring a task done
 1. `npm run typecheck` (app + eval script) and `npx expo lint` — both must be clean.
 2. For UI/route changes, `npx expo export --platform android --output-dir <scratchpad>` to prove the bundle builds.
