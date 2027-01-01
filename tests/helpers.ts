@@ -2,7 +2,9 @@ import type { Timestamp } from '@react-native-firebase/firestore';
 
 import type { Command } from '@/features/commands/types';
 import type { Entry } from '@/features/entries/types';
+import type { ResolveContext } from '@/features/commands/resolve';
 import type { ProviderConfig } from '@/features/llm/ask';
+import { DEFAULT_CATEGORIES, DEFAULT_KNOWN_SOURCES } from '@/features/llm/types';
 
 /** Friday, 1 January 2027, 3:00 pm local time. */
 export const NOW = new Date(2027, 0, 1, 15, 0);
@@ -81,3 +83,15 @@ export const aiEntry = (over: object = {}) => ({
   confidence: 0.95,
   ...over,
 });
+
+/** What the queue passes to `resolveNote`, with one provider and no data. */
+export const CONTEXT: ResolveContext = {
+  knownSources: DEFAULT_KNOWN_SOURCES,
+  categories: DEFAULT_CATEGORIES,
+  timeZone: 'Asia/Karachi',
+  providers: [GROQ],
+  monthlyBudget: null,
+  categoryLimits: {},
+  toTimestamp: ts,
+  loadEntries: async () => [],
+};

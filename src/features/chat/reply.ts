@@ -2,6 +2,7 @@
 import { describeReason, isSetupProblem, pendingLabel } from '@/features/commands/status';
 import type { Command } from '@/features/commands/types';
 import { expenseTotals } from '@/features/entries/insights';
+import { describeChange } from '@/features/entries/patch';
 import type { Entry } from '@/features/entries/types';
 import { formatPKR } from '@/lib/money';
 
@@ -19,6 +20,7 @@ const HELP = [
   '“How much did I spend on food this month?”',
   '“How much does Ali owe me?”',
   '“When did I last buy medicine?”',
+  '“Make the last one 250”',
 ];
 
 /** The question for an entry without an amount. */
@@ -27,14 +29,26 @@ export const askAmount = (e: Entry) => `How much for ${e.description ?? 'it'}?`;
 /** `entries` = every entry of this command, deleted ones included. */
 export function replyTo(cmd: Command, entries: Entry[], online: boolean, now: Date): Reply {
   const r = cmd.reply;
-  if (r?.kind === 'edit') return { state: 'saved', title: 'Amount added' };
+  if (r?.kind === 'edit') {
+    if (r.after.deleted) return { state: 'saved', title: 'Entry deleted' };
+    if (r.after.amount && r.before.amount === null)
+      return { state: 'saved', title: 'Amount added' };
+    return { state: 'saved', title: 'Entry updated', lines: describeChange(r.before, r.after) };
+  }
+  if (r?.kind === 'choose')
+    return {
+      state: 'ask',
+      title: r.options[0].after.deleted
+        ? 'Which one should I delete?'
+        : 'Which one should I change?',
+    };
   if (r?.kind === 'answer')
     return { state: 'answer', title: r.title, detail: r.detail, lines: r.lines };
   if (r?.kind === 'help')
     return {
       state: 'answer',
       title: "I didn't understand that",
-      detail: 'Try asking:',
+      detail: 'Try:',
       lines: HELP,
     };
   const live = entries.filter((e) => !e.deleted);

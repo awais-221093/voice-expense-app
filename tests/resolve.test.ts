@@ -2,17 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { resolveNote } from '@/features/commands/resolve';
-import { DEFAULT_CATEGORIES, DEFAULT_KNOWN_SOURCES } from '@/features/llm/types';
 
-import { GROQ, OPENAI, aiEntry, fakeAi, makeCommand } from './helpers';
+import { CONTEXT, GROQ, OPENAI, aiEntry, fakeAi, makeCommand } from './helpers';
 
 const base = {
-  knownSources: DEFAULT_KNOWN_SOURCES,
-  categories: DEFAULT_CATEGORIES,
-  timeZone: 'Asia/Karachi',
-  monthlyBudget: null,
-  categoryLimits: {},
-  loadEntries: async () => [],
+  ...CONTEXT,
   providers: [GROQ, OPENAI],
 };
 
