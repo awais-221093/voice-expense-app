@@ -103,3 +103,5 @@ Owner: **A** = agent (code), **U** = user (installs, console, phone).
 - [ ] U  Rebuild the app (`npm run apk`, COMMANDS §9): step 11 added a native package
 - [ ] U  On device: try all eleven steps (ISSUES #32)
 - [ ] U  Optional: put a Groq key in `.env` and run `npm run eval` to check the question and edit prompts
+- [x] A  Warn when the phone is full and keep unsaved notes in memory (`fix/storage-full`)
+- [ ] U  On device: try it with a nearly full phone (ISSUES #35)

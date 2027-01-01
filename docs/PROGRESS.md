@@ -2,6 +2,10 @@
 
 Newest first. Each entry: what changed, which branch, how to verify.
 
+## 2027-01-01 — Full phone storage
+
+`fix/storage-full`: a warning when space runs low, with a button to the phone's storage settings. When the phone is full, notes and changes wait in memory and save by themselves once there is space. Checked with unit tests, typecheck, lint and the Android bundle; **not run on a device** (ISSUES #35).
+
 ## 2027-01-01 — Ten chat features
 
 Plan: `docs/plans/CHAT_FEATURES_PLAN.md`. One PR per step. Checked with unit tests, typecheck, lint and the Android bundle; **not run on a device** (ISSUES #32).
