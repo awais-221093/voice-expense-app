@@ -1,52 +1,95 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  KeyboardAvoidingView,
+  Pressable,
+  StyleSheet,
+  type TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { CommandRow } from '@/components/CommandRow';
-import { EmptyHome } from '@/components/EmptyHome';
-import { RecordingModal } from '@/components/RecordingModal';
-import { SalaryBanner } from '@/components/SalaryBanner';
-import { SkeletonRows } from '@/components/SkeletonRows';
-import { EntryList } from '@/components/EntryList';
-import { TotalsHeader } from '@/components/TotalsHeader';
-import { AppText, Button } from '@/components/ui';
-import { useOpenCommands } from '@/features/commands/hooks';
-import { dismissCommand, requeueCommand } from '@/features/commands/repo';
-import { expenseTotals, useMonthEntries, useRecentEntries } from '@/features/entries/hooks';
-import { createSalaryEntry } from '@/features/entries/repo';
+import { ChatInput } from '@/components/ChatInput';
+import { ChatMessage, ReplyBubble } from '@/components/ChatMessage';
+import { AppText, Chip } from '@/components/ui';
+import { replyTo } from '@/features/chat/reply';
+import { useCommandHistory } from '@/features/commands/hooks';
+import { createCommand } from '@/features/commands/repo';
+import type { Command } from '@/features/commands/types';
+import { useEntriesSince } from '@/features/entries/hooks';
+import type { Entry } from '@/features/entries/types';
 import { useAppLock } from '@/features/lock/appLock';
-import { useRecorder } from '@/features/recording/RecorderProvider';
+import { useNoteRecorder, type Notice } from '@/features/recording/useNoteRecorder';
 import { useNoUsableKey, useSettings } from '@/features/settings/store';
 import { auth } from '@/lib/firebase';
-import { formatPKR } from '@/lib/money';
+import { haptics } from '@/lib/haptics';
 import { useIsOnline } from '@/lib/network';
-import { startOfMonth } from '@/lib/time';
+import { formatDayHeading, localISODate, startOfDay } from '@/lib/time';
 import { useNow } from '@/lib/useNow';
 import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
 
-const RECENT = 30;
-/** More failed notes than this would push the entry list off screen; the rest sit behind a toggle. */
-const ATTENTION_PREVIEW = 3;
+const PAGE = 40;
 
-export default function HomeScreen() {
+export default function ChatScreen() {
   const uid = auth.currentUser?.uid;
-  return uid ? <Home uid={uid} /> : null;
+  return uid ? <Chat uid={uid} /> : null;
 }
 
-/** Today at a glance: totals, anything that needs attention, then the latest entries. */
-function Home({ uid }: { uid: string }) {
+/** The main screen: notes I send (typed or spoken) and the app's replies, like a messenger. */
+function Chat({ uid }: { uid: string }) {
   const c = useTheme();
   const online = useIsOnline();
   const now = useNow();
-  const { openSheet, mode, typeNote, startHandsFree, showToast, watchingCommandId } = useRecorder();
-  const inputMode = useSettings((s) => s.settings.inputMode);
-  const categoryLimits = useSettings((s) => s.settings.categoryLimits);
+  const noKey = useNoUsableKey();
+  const sttLocale = useSettings((s) => s.settings.sttLocale);
+
+  const [max, setMax] = useState(PAGE);
+  const history = useCommandHistory(uid, max);
+  const commands = history.data;
+  const oldest = commands.at(-1);
+  const results = useEntriesSince(uid, oldest ? startOfDay(oldest.createdAt.toDate()) : null);
+  const byCommand = groupByCommand(results.data);
+  const loading = history.loading || (commands.length > 0 && results.loading);
+
+  const [text, setText] = useState('');
+  const [notice, setNotice] = useState<Notice | null>(null);
+  /** The note just sent: its outcome gets a haptic and is read out by TalkBack. */
+  const [sentId, setSentId] = useState<string | null>(null);
+  const list = useRef<FlatList<Command>>(null);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+
+  function send(note: string, meta: Parameters<typeof createCommand>[2]) {
+    setNotice(null);
+    setSentId(createCommand(uid, note, meta));
+    if (commands.length) list.current?.scrollToOffset({ offset: 0, animated: true });
+  }
+
+  function sendTyped() {
+    const note = text.trim();
+    if (!note) return;
+    setText('');
+    send(note, { sttEngine: 'typed', locale: sttLocale, recordingMode: 'typed' });
+  }
+
+  const recorder = useNoteRecorder({ onNote: send, onNotice: setNotice });
+  const { phase, stop, startHandsFree } = recorder;
+
+  // Leaving the chat finishes a tap-mode recording: never listen where the user can't see it.
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (!focused && phase === 'listening') stop();
+  }, [focused, phase, stop]);
 
   // Launcher shortcut → /record → here with ?record=1. Never listen behind the app lock.
-  // Speech setup → "Type a note instead" → here with ?type=1.
-  const { record, type } = useLocalSearchParams<{ record?: string; type?: string }>();
+  // "Type a note instead" and the examples on Overview → here with ?type=1 (and maybe a draft).
+  const { record, type, draft } = useLocalSearchParams<{
+    record?: string;
+    type?: string;
+    draft?: string;
+  }>();
   const locked = useAppLock((s) => s.locked || !s.loaded);
   useEffect(() => {
     if (record !== '1' || locked) return;
@@ -55,263 +98,153 @@ function Home({ uid }: { uid: string }) {
   }, [record, locked, startHandsFree]);
   useEffect(() => {
     if (type !== '1' || locked) return;
-    router.setParams({ type: undefined });
-    typeNote();
-  }, [type, locked, typeNote]);
-  const noKey = useNoUsableKey();
-  const budget = useSettings((s) => s.settings.monthlyBudget);
-  const isTypingDefault = inputMode === 'typing';
-  const [showAllOpen, setShowAllOpen] = useState(false);
-  const [micModalOpen, setMicModalOpen] = useState(false);
-  const monthlySalary = useSettings((s) => s.settings.monthlySalary);
-  const lastSalaryConfirmed = useSettings((s) => s.settings.lastSalaryConfirmedMonth);
-  const updateSettings = useSettings((s) => s.update);
-  const currentYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const showSalaryBanner = monthlySalary != null && monthlySalary > 0 && lastSalaryConfirmed !== currentYM;
-  const [salaryDismissed, setSalaryDismissed] = useState(false);
+    router.setParams({ type: undefined, draft: undefined });
+    // Next frame: the keyboard only opens once this screen is the one in front.
+    requestAnimationFrame(() => {
+      if (draft) setText(draft);
+      input.current?.focus();
+    });
+  }, [type, draft, locked]);
 
-  const confirmSalary = useCallback(
-    (forPreviousMonth: boolean) => {
-      const targetMonth = forPreviousMonth
-        ? new Date(now.getFullYear(), now.getMonth() - 1, 1)
-        : new Date(now.getFullYear(), now.getMonth(), 1);
-      createSalaryEntry(uid, monthlySalary!, targetMonth);
-      updateSettings({ lastSalaryConfirmedMonth: currentYM });
-      showToast({
-        key: `salary-${currentYM}`,
-        title: 'Salary entry added',
-        lines: [formatPKR(monthlySalary!)],
-        tone: 'success',
-      });
-    },
-    [uid, monthlySalary, now, currentYM, updateSettings, showToast],
-  );
-
-  const month = useMonthEntries(uid, startOfMonth(now));
-  const recent = useRecentEntries(uid, RECENT);
-  const open = useOpenCommands(uid);
-  const handleRefresh = useCallback(() => {
-    recent.refresh();
-    month.refresh();
-    open.refresh();
-  }, [recent, month, open]);
-
-  const [headerHeight, setHeaderHeight] = useState(0);
-  const collapsed = useMemo(() => new Animated.Value(0), []);
-  const wasCollapsed = useRef(false);
-  const handleScroll = useCallback(
-    (e: { nativeEvent: { contentOffset: { y: number } } }) => {
-      const y = e.nativeEvent.contentOffset.y;
-      const shouldCollapse = headerHeight > 0 && y > headerHeight;
-      if (shouldCollapse !== wasCollapsed.current) {
-        wasCollapsed.current = shouldCollapse;
-        Animated.timing(collapsed, {
-          toValue: shouldCollapse ? 1 : 0,
-          duration: 200,
-          useNativeDriver: true,
-        }).start();
-      }
-    },
-    [headerHeight, collapsed],
-  );
-
-  // Alert once per category per month when spending crosses its limit.
-  const alertedRef = useRef(new Set<string>());
+  const sent = commands.find((cmd) => cmd.id === sentId);
+  const sentState = sent && replyTo(sent, byCommand.get(sent.id) ?? [], online, now).state;
   useEffect(() => {
-    if (!Object.keys(categoryLimits).length) return;
-    const byCategory = new Map<string, number>();
-    for (const e of month.data) {
-      if (e.type !== 'expense' || e.amount == null) continue;
-      const cat = e.category ?? 'other';
-      byCategory.set(cat, (byCategory.get(cat) ?? 0) + e.amount);
-    }
-    for (const [cat, limit] of Object.entries(categoryLimits)) {
-      const spent = byCategory.get(cat) ?? 0;
-      if (spent > limit && !alertedRef.current.has(cat)) {
-        alertedRef.current.add(cat);
-        showToast({
-          key: `limit-${cat}`,
-          title: `${cat} limit exceeded`,
-          lines: [`${formatPKR(spent)} of ${formatPKR(limit)} this month`],
-          tone: 'review',
-        });
-      }
-    }
-  }, [month.data, categoryLimits, showToast]);
+    if (sentState === 'saved') haptics.success();
+    else if (sentState === 'review' || sentState === 'failed') haptics.warning();
+  }, [sentId, sentState]);
 
-  const totals = expenseTotals(month.data, now);
-  const inflow = month.data.reduce(
-    (sum, e) => (e.direction === 'inflow' && e.amount ? sum + e.amount : sum),
-    0,
-  );
-
-  const salaryMonth = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(now);
-
-  const header = (
-    <View style={styles.header}>
-      {showSalaryBanner && !salaryDismissed && (
-        <SalaryBanner
-          salary={monthlySalary!}
-          currentMonth={salaryMonth}
-          onConfirm={confirmSalary}
-          onDismiss={() => setSalaryDismissed(true)}
-        />
-      )}
-      <View onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}>
-        <TotalsHeader
-          now={now}
-          today={totals.today}
-          month={totals.month}
-          inflow={inflow}
-          online={online}
-          onAltInput={isTypingDefault ? () => setMicModalOpen(true) : () => typeNote()}
-          altIcon={isTypingDefault ? 'microphone' : 'keyboard-outline'}
-          budget={budget}
-        />
-      </View>
-      {noKey && (
-        // Without a key every note fails; say so before the first one is spoken.
-        <Pressable
-          onPress={() => router.navigate('/profile')}
-          accessibilityRole="button"
-          accessibilityHint="Opens Profile"
-          style={[styles.banner, { backgroundColor: c.surface, borderColor: c.review }]}>
-          <MaterialCommunityIcons name="key-alert-outline" size={24} color={c.review} />
-          <AppText style={styles.flex}>
-            Add an API key in Profile so notes can be understood.
-          </AppText>
-          <MaterialCommunityIcons name="chevron-right" size={24} color={c.textMuted} />
-        </Pressable>
-      )}
-      {(() => {
-        const visible = open.data.filter((cmd) => cmd.id !== watchingCommandId);
-        if (!visible.length) return null;
-        return (
-          <View style={styles.attention}>
-            <AppText variant="label" muted>
-              NEEDS ATTENTION
-            </AppText>
-            {(showAllOpen ? visible : visible.slice(0, ATTENTION_PREVIEW)).map((cmd) => (
-              <CommandRow
-                key={cmd.id}
-                command={cmd}
-                online={online}
-                now={now}
-                onRetry={() => requeueCommand(uid, cmd.id)}
-                onFix={() => openSheet({ kind: 'manual', command: cmd })}
-                onDismiss={() => dismissCommand(uid, cmd.id)}
-              />
-            ))}
-            {visible.length > ATTENTION_PREVIEW && (
-              <Button
-                title={
-                  showAllOpen ? 'Show less' : `Show ${visible.length - ATTENTION_PREVIEW} more`
-                }
-                kind="ghost"
-                onPress={() => setShowAllOpen((v) => !v)}
-              />
-            )}
-          </View>
-        );
-      })()}
+  const noticeBubble = notice ? (
+    <View style={styles.notice}>
+      <ReplyBubble announce reply={{ state: 'failed', title: notice.title, detail: notice.line }} />
     </View>
-  );
-
-  const empty = recent.loading ? (
-    <SkeletonRows />
-  ) : recent.error ? (
-    <View style={styles.empty}>
-      <AppText color={c.danger}>{recent.error}</AppText>
-    </View>
-  ) : (
-    <EmptyHome mode={mode} onTryExample={typeNote} />
-  );
-
-  const footer =
-    recent.data.length >= RECENT ? (
-      <Button
-        title="See all in Activity"
-        kind="ghost"
-        onPress={() => router.navigate('/activity')}
-      />
-    ) : undefined;
-
-  const hasEntries = recent.data.length > 0;
+  ) : undefined;
 
   return (
-    <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: c.background }]}>
-      <EntryList
-        entries={recent.data}
-        header={header}
-        footer={footer}
-        empty={empty}
-        onRefresh={handleRefresh}
-        onScroll={hasEntries ? handleScroll : undefined}
-        scrollEventThrottle={hasEntries ? 16 : undefined}
-      />
-      {hasEntries && (
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.compactBar,
-            {
-              backgroundColor: c.primary,
-              opacity: collapsed,
-              transform: [
-                {
-                  translateY: collapsed.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [-40, 0],
-                  }),
-                },
-              ],
-            },
-          ]}>
-          <AppText variant="bodyStrong" color={c.primaryText} numberOfLines={1}>
-            Today {formatPKR(totals.today)}
+    // Edge-to-edge Android doesn't resize the window for the keyboard; the padding does it.
+    <KeyboardAvoidingView
+      behavior="padding"
+      style={[styles.flex, { backgroundColor: c.background }]}>
+      <SafeAreaView edges={['top']} style={styles.flex}>
+        <View style={[styles.header, { borderBottomColor: c.border }]}>
+          <AppText variant="title" accessibilityRole="header">
+            Voice Expense
           </AppText>
-          <View style={styles.compactDot} />
-          <AppText variant="bodyStrong" color={c.primaryText} numberOfLines={1}>
-            Month {formatPKR(totals.month)}
-          </AppText>
-        </Animated.View>
-      )}
-      {micModalOpen && <RecordingModal onClose={() => setMicModalOpen(false)} />}
-    </SafeAreaView>
+          {!online && <Chip label="Offline — will sync" color={c.review} />}
+        </View>
+        {noKey && (
+          // Without a key every note fails; say so before the first one is sent.
+          <Pressable
+            onPress={() => router.navigate('/profile')}
+            accessibilityRole="button"
+            accessibilityHint="Opens Profile"
+            style={[styles.banner, { backgroundColor: c.surface, borderColor: c.review }]}>
+            <MaterialCommunityIcons name="key-alert-outline" size={24} color={c.review} />
+            <AppText style={styles.flex}>
+              Add an API key in Profile so notes can be understood.
+            </AppText>
+            <MaterialCommunityIcons name="chevron-right" size={24} color={c.textMuted} />
+          </Pressable>
+        )}
+
+        {commands.length > 0 && !loading ? (
+          <FlatList
+            ref={list}
+            inverted
+            data={commands}
+            keyExtractor={(cmd) => cmd.id}
+            contentContainerStyle={styles.list}
+            keyboardShouldPersistTaps="handled"
+            onEndReached={() => commands.length >= max && setMax(max + PAGE)}
+            onEndReachedThreshold={0.5}
+            // Inverted: the "header" is at the bottom, right above the input.
+            ListHeaderComponent={noticeBubble}
+            renderItem={({ item, index }) => {
+              const entries = byCommand.get(item.id) ?? [];
+              const day = item.createdAt.toDate();
+              const older = commands[index + 1]?.createdAt.toDate();
+              return (
+                <View>
+                  {(!older || localISODate(older) !== localISODate(day)) && (
+                    <View style={styles.day}>
+                      <Chip label={formatDayHeading(day, now)} />
+                    </View>
+                  )}
+                  <ChatMessage
+                    uid={uid}
+                    command={item}
+                    entries={entries}
+                    reply={replyTo(item, entries, online, now)}
+                    announce={item.id === sentId}
+                  />
+                </View>
+              );
+            }}
+          />
+        ) : (
+          <View style={styles.empty}>
+            <View style={styles.center}>
+              {loading ? (
+                <ActivityIndicator color={c.primary} />
+              ) : (
+                <AppText muted style={styles.hint}>
+                  {history.error ??
+                    `Type an expense, or ${recorder.mode} the mic and say it.\ne.g. “100 for eggs from salary”`}
+                </AppText>
+              )}
+            </View>
+            {noticeBubble}
+          </View>
+        )}
+
+        <ChatInput
+          ref={input}
+          text={text}
+          onChangeText={setText}
+          onSend={sendTyped}
+          recorder={recorder}
+        />
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
+function groupByCommand(entries: Entry[]): Map<string, Entry[]> {
+  const map = new Map<string, Entry[]>();
+  // By id, so the lines keep the order they were said in (`${commandId}_${index}`).
+  for (const e of [...entries].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    if (!e.commandId) continue; // salary and "add again" entries have no note
+    const group = map.get(e.commandId);
+    if (group) group.push(e);
+    else map.set(e.commandId, [e]);
+  }
+  return map;
+}
+
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  header: { gap: spacing.lg },
-  attention: { gap: spacing.sm },
+  flex: { flex: 1 },
+  header: {
+    minHeight: MIN_TOUCH + spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   banner: {
     minHeight: MIN_TOUCH,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    padding: spacing.lg,
+    margin: spacing.md,
+    marginBottom: 0,
+    padding: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1,
   },
-  flex: { flex: 1 },
-  empty: { alignItems: 'center', padding: spacing.xxl },
-  compactBar: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    gap: spacing.md,
-  },
-  compactDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.5)',
-  },
+  list: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  day: { alignItems: 'center', paddingVertical: spacing.md },
+  notice: { paddingVertical: spacing.xs },
+  empty: { flex: 1, paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  hint: { textAlign: 'center' },
 });

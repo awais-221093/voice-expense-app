@@ -1,7 +1,7 @@
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { AppText, Button } from '@/components/ui';
-import { describeReason } from '@/features/commands/status';
+import { describeReason, pendingLabel } from '@/features/commands/status';
 import type { Command } from '@/features/commands/types';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -20,13 +20,8 @@ export function CommandRow({ command, online, now, onRetry, onFix, onDismiss }: 
   const c = useTheme();
   const pending = command.status === 'pending';
   const tone = command.status === 'failed' ? c.danger : c.review;
-  // Offline comes first: a note made offline has 0 attempts but nothing is working on it yet.
   const label = pending
-    ? !online
-      ? 'Saved — will process when online'
-      : command.attemptCount > 0 && command.nextRetryAt
-        ? retryLabel(command.nextRetryAt.toMillis() - now.getTime())
-        : 'Understanding…'
+    ? pendingLabel(command, online, now)
     : command.status === 'failed'
       ? `Couldn't process. ${describeReason(command.statusReason)}`
       : `Check this: ${command.statusReason ? describeReason(command.statusReason) : 'needs review'}`;
@@ -56,12 +51,6 @@ export function CommandRow({ command, online, now, onRetry, onFix, onDismiss }: 
       )}
     </View>
   );
-}
-
-/** Backing off after a transient failure while online (e.g. rate limit), not waiting for a network. */
-function retryLabel(ms: number): string {
-  const min = Math.ceil(ms / 60_000);
-  return min <= 1 ? 'Retrying in a moment' : `Retrying in ${min} min`;
 }
 
 const styles = StyleSheet.create({

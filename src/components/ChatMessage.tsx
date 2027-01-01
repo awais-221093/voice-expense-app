@@ -1,0 +1,198 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import type { ReactNode } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+
+import { AppText } from '@/components/ui';
+import type { Reply } from '@/features/chat/reply';
+import { requeueCommand } from '@/features/commands/repo';
+import type { Command } from '@/features/commands/types';
+import { describeEntry } from '@/features/entries/actions';
+import { setEntriesDeleted } from '@/features/entries/repo';
+import type { Entry } from '@/features/entries/types';
+import { formatTime } from '@/lib/time';
+import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
+
+const openEntry = (id: string) => router.push({ pathname: '/entry', params: { id } });
+
+/** One note (right, mine) and the app's reply to it (left). */
+export function ChatMessage({
+  uid,
+  command,
+  entries,
+  reply,
+  announce,
+}: {
+  uid: string;
+  command: Command;
+  entries: Entry[];
+  reply: Reply;
+  /** The note just sent: TalkBack reads its reply as it changes. */
+  announce: boolean;
+}) {
+  const c = useTheme();
+  const typed = command.meta.sttEngine === 'typed';
+  const live = entries.filter((e) => !e.deleted);
+  const failed = reply.state === 'failed';
+  const openReply = failed
+    ? () => router.push({ pathname: '/entry', params: { commandId: command.id } })
+    : live.length === 1
+      ? () => openEntry(live[0].id)
+      : undefined;
+
+  return (
+    <View style={styles.pair}>
+      <View style={[styles.bubble, styles.mine, { backgroundColor: c.primary }]}>
+        <AppText color={c.primaryText}>{command.transcript}</AppText>
+        <View style={styles.meta}>
+          {!typed && <MaterialCommunityIcons name="microphone" size={13} color={c.primaryText} />}
+          <AppText variant="small" color={c.primaryText} style={styles.time}>
+            {formatTime(command.createdAt.toDate())}
+          </AppText>
+        </View>
+      </View>
+
+      <ReplyBubble
+        reply={reply}
+        onPress={openReply}
+        hint={failed ? 'Opens a form to add it yourself' : 'Opens the details'}
+        announce={announce}>
+        {entries.map((e) =>
+          e.deleted ? (
+            <View key={e.id} style={styles.line}>
+              <AppText muted style={[styles.flex, styles.deleted]}>
+                {describeEntry(e)}
+              </AppText>
+              <Action title="Restore" onPress={() => setEntriesDeleted(uid, [e.id], false)} />
+            </View>
+          ) : live.length === 1 ? (
+            // The whole bubble opens it.
+            <EntryLine key={e.id} entry={e} />
+          ) : (
+            <Pressable
+              key={e.id}
+              onPress={() => openEntry(e.id)}
+              accessibilityRole="button"
+              accessibilityHint="Opens the details">
+              <EntryLine entry={e} />
+            </Pressable>
+          ),
+        )}
+        {failed && (
+          <View style={styles.actions}>
+            <Action title="Retry" onPress={() => requeueCommand(uid, command.id)} />
+            {reply.setupProblem && (
+              <Action title="Open Profile" onPress={() => router.navigate('/profile')} />
+            )}
+          </View>
+        )}
+      </ReplyBubble>
+    </View>
+  );
+}
+
+/** A message from the app. The icon and words carry the state, so colour is never the only signal. */
+export function ReplyBubble({
+  reply,
+  onPress,
+  hint,
+  announce,
+  children,
+}: {
+  reply: Reply;
+  onPress?: () => void;
+  hint?: string;
+  announce?: boolean;
+  children?: ReactNode;
+}) {
+  const c = useTheme();
+  const { icon, color } = {
+    pending: { icon: 'clock-outline' as const, color: c.textMuted },
+    saved: { icon: 'check-circle' as const, color: c.inflow },
+    review: { icon: 'alert-circle' as const, color: c.review },
+    failed: { icon: 'close-circle' as const, color: c.danger },
+  }[reply.state];
+
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      // Not one single element for TalkBack: the lines and buttons inside must stay reachable.
+      accessible={!!onPress && !children}
+      accessibilityLiveRegion={announce ? 'polite' : 'none'}
+      style={({ pressed }) => [
+        styles.bubble,
+        styles.theirs,
+        { backgroundColor: pressed ? c.surfaceAlt : c.surface, borderColor: c.border },
+      ]}>
+      <Pressable
+        onPress={onPress}
+        disabled={!onPress}
+        accessibilityRole={onPress ? 'button' : 'text'}
+        accessibilityHint={onPress ? hint : undefined}
+        style={styles.titleRow}>
+        {reply.title === 'Understanding…' ? (
+          <ActivityIndicator size="small" color={color} />
+        ) : (
+          <MaterialCommunityIcons name={icon} size={18} color={color} />
+        )}
+        <AppText variant="bodyStrong" color={color} style={styles.shrink}>
+          {reply.title}
+        </AppText>
+      </Pressable>
+      {reply.detail && (
+        <AppText variant="small" muted>
+          {reply.detail}
+        </AppText>
+      )}
+      {children}
+    </Pressable>
+  );
+}
+
+function EntryLine({ entry }: { entry: Entry }) {
+  const c = useTheme();
+  return (
+    <View style={styles.line}>
+      <AppText style={styles.flex}>{describeEntry(entry)}</AppText>
+      <MaterialCommunityIcons name="chevron-right" size={20} color={c.textMuted} />
+    </View>
+  );
+}
+
+function Action({ title, onPress }: { title: string; onPress: () => void }) {
+  const c = useTheme();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={styles.action}>
+      <AppText variant="bodyStrong" color={c.primary}>
+        {title}
+      </AppText>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  pair: { gap: spacing.sm, paddingVertical: spacing.xs },
+  bubble: {
+    maxWidth: '85%',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.lg,
+    gap: spacing.xs,
+  },
+  mine: { alignSelf: 'flex-end', borderBottomRightRadius: spacing.xs },
+  theirs: {
+    alignSelf: 'flex-start',
+    borderBottomLeftRadius: spacing.xs,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  meta: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: spacing.xs },
+  time: { opacity: 0.85 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 32 },
+  deleted: { textDecorationLine: 'line-through' },
+  flex: { flexShrink: 1, flexGrow: 1 },
+  shrink: { flexShrink: 1 },
+  actions: { flexDirection: 'row', gap: spacing.lg },
+  action: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: 'center' },
+});

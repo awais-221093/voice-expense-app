@@ -71,6 +71,22 @@ export function planCommandResult(
   }
 }
 
+/**
+ * What a note without a result yet is waiting for.
+ * Offline comes first: a note made offline has 0 attempts but nothing is working on it yet.
+ */
+export function pendingLabel(
+  cmd: { attemptCount: number; nextRetryAt: { toMillis(): number } | null },
+  online: boolean,
+  now: Date,
+): string {
+  if (!online) return 'Saved — will process when online';
+  if (!cmd.attemptCount || !cmd.nextRetryAt) return 'Understanding…';
+  // Backing off after a transient failure while online (e.g. rate limit).
+  const min = Math.ceil((cmd.nextRetryAt.toMillis() - now.getTime()) / 60_000);
+  return min <= 1 ? 'Retrying in a moment' : `Retrying in ${min} min`;
+}
+
 const PROVIDER_NAME: Record<string, string> = { groq: 'Groq', openrouter: 'OpenRouter' };
 const providerIn = (reason: string) =>
   PROVIDER_NAME[reason.match(/\b(groq|openrouter)\b/)?.[1] ?? ''] ?? 'the AI provider';

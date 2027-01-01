@@ -1,27 +1,20 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText, Chip } from '@/components/ui';
 import { formatPKR } from '@/lib/money';
-import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
-/** Home hero: today's expense total, this month's, money in this month, offline chip. */
+/** Overview hero: today's expense total, this month's, money in this month, offline chip. */
 export function TotalsHeader({
   today,
   month,
   inflow,
   online,
   now,
-  onAltInput,
-  altIcon,
   budget,
 }: {
   /** Monthly expense budget, or null for none. */
   budget: number | null;
-  /** Opens the alternative input mode (mic when typing is default, keyboard when speaking). */
-  onAltInput: () => void;
-  /** Which icon to show for the alternative input. */
-  altIcon: 'keyboard-outline' | 'microphone';
   now: Date;
   today: number;
   month: number;
@@ -38,16 +31,7 @@ export function TotalsHeader({
     <View style={styles.wrap}>
       <View style={styles.top}>
         <AppText muted>{date}</AppText>
-        <View style={styles.topActions}>
-          {!online && <Chip label="Offline — will sync" color={c.review} />}
-          <Pressable
-            onPress={onAltInput}
-            accessibilityRole="button"
-            accessibilityLabel={altIcon === 'microphone' ? 'Record a note' : 'Type a note'}
-            style={styles.iconButton}>
-            <MaterialCommunityIcons name={altIcon} size={24} color={c.textMuted} />
-          </Pressable>
-        </View>
+        {!online && <Chip label="Offline — will sync" color={c.review} />}
       </View>
       <View style={[styles.card, { backgroundColor: c.primary }]}>
         <AppText variant="label" color={c.primaryText} style={styles.dim}>
@@ -116,13 +100,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     minHeight: 32,
-  },
-  topActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  iconButton: {
-    width: MIN_TOUCH,
-    height: MIN_TOUCH,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   card: { borderRadius: radius.lg, padding: spacing.xl, gap: spacing.xs },
   row: { flexDirection: 'row', marginTop: spacing.md, gap: spacing.xl },

@@ -5,9 +5,11 @@ import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppLockGate } from '@/components/AppLockGate';
+import { ToastHost } from '@/components/ToastHost';
 import { useAuth } from '@/features/auth/useAuth';
 import { useOpenCommands } from '@/features/commands/hooks';
 import { useProcessingQueue } from '@/features/commands/queue';
+import { useLimitAlerts } from '@/features/entries/useLimitAlerts';
 import { initNotifications } from '@/features/reminder/notifications';
 import { startDebugLogPersistence } from '@/lib/debugLogFile';
 import { useReminderRuntime } from '@/features/reminder/useReminderRuntime';
@@ -40,6 +42,7 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Protected guard={!!user}>
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="entry" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="speech-setup" options={{ presentation: 'modal' }} />
             <Stack.Screen name="debug" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="record" options={{ animation: 'none' }} />
@@ -48,6 +51,7 @@ export default function RootLayout() {
             <Stack.Screen name="sign-in" />
           </Stack.Protected>
         </Stack>
+        {user && <ToastHost />}
         {user && <AppLockGate key={user.uid} />}
       </ThemeProvider>
     </SafeAreaProvider>
@@ -60,5 +64,6 @@ function AppRuntime({ uid }: { uid: string }) {
   const open = useOpenCommands(uid);
   useProcessingQueue(uid, open.data);
   useReminderRuntime(uid);
+  useLimitAlerts(uid);
   return null;
 }

@@ -8,8 +8,8 @@ import { AppText, Button, Segmented } from '@/components/ui';
 import { describeReason } from '@/features/commands/status';
 import { pingProvider } from '@/features/llm/ping';
 import { PROVIDER_IDS, type ProviderId } from '@/features/llm/types';
-import { useRecorder } from '@/features/recording/RecorderProvider';
 import { useSettings } from '@/features/settings/store';
+import { showToast } from '@/lib/toast';
 import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
 
 const LABEL: Record<ProviderId, string> = {
@@ -31,7 +31,6 @@ const KEY_HELP: Record<ProviderId, { text: string; url: string }> = {
 export default function ApiKeysScreen() {
   const c = useTheme();
   const { settings, keys, update, setKey } = useSettings();
-  const { showToast } = useRecorder();
   const [testing, setTesting] = useState<ProviderId | null>(null);
 
   const saveKey = (p: ProviderId, value: string) =>
