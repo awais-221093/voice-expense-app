@@ -15,7 +15,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChatInput } from '@/components/ChatInput';
 import { ChatMessage, ReplyBubble } from '@/components/ChatMessage';
 import { AppText, Chip } from '@/components/ui';
-import { replyTo, totalsLine } from '@/features/chat/reply';
+import { entryToAsk } from '@/features/chat/amount';
+import { askAmount, replyTo, totalsLine } from '@/features/chat/reply';
 import { useCommandHistory } from '@/features/commands/hooks';
 import { createCommand } from '@/features/commands/repo';
 import type { Command } from '@/features/commands/types';
@@ -64,12 +65,20 @@ function Chat({ uid }: { uid: string }) {
   const [notice, setNotice] = useState<Notice | null>(null);
   /** The note just sent: its outcome gets a haptic and is read out by TalkBack. */
   const [sentId, setSentId] = useState<string | null>(null);
+  /** Chosen with "Add amount" on an older reply; otherwise the newest reply's question is asked. */
+  const [askedId, setAskedId] = useState<string | null>(null);
+  const [skippedId, setSkippedId] = useState<string | null>(null);
+  const asked =
+    results.data.find((e) => e.id === askedId && !e.deleted && e.amount === null) ??
+    entryToAsk(commands, results.data);
+  const target = asked?.id === skippedId ? undefined : asked;
   const list = useRef<FlatList<Command>>(null);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
 
   function send(note: string, meta: Parameters<typeof createCommand>[2]) {
     setNotice(null);
-    setSentId(createCommand(uid, note, meta));
+    setSentId(createCommand(uid, note, meta, { replyTo: target?.id ?? null }));
+    setAskedId(null);
     if (commands.length) list.current?.scrollToOffset({ offset: 0, animated: true });
   }
 
@@ -116,7 +125,7 @@ function Chat({ uid }: { uid: string }) {
   const sentState = sent && replyTo(sent, byCommand.get(sent.id) ?? [], online, now).state;
   useEffect(() => {
     if (sentState === 'saved') haptics.success();
-    else if (sentState === 'review' || sentState === 'failed') haptics.warning();
+    else if (sentState && sentState !== 'pending') haptics.warning();
   }, [sentId, sentState]);
 
   const noticeBubble = notice ? (
@@ -166,6 +175,7 @@ function Chat({ uid }: { uid: string }) {
             ListHeaderComponent={noticeBubble}
             renderItem={({ item, index }) => {
               const entries = byCommand.get(item.id) ?? [];
+              const missing = entries.find((e) => !e.deleted && e.amount === null);
               const day = item.createdAt.toDate();
               const older = commands[index + 1]?.createdAt.toDate();
               return (
@@ -183,6 +193,15 @@ function Chat({ uid }: { uid: string }) {
                     totals={
                       item === newestExpense && !month.loading
                         ? totalsLine(month.data, monthlyBudget, now)
+                        : undefined
+                    }
+                    onAddAmount={
+                      missing && missing.id !== target?.id
+                        ? () => {
+                            setAskedId(missing.id);
+                            setSkippedId(null);
+                            input.current?.focus();
+                          }
                         : undefined
                     }
                     announce={item.id === sentId}
@@ -213,6 +232,15 @@ function Chat({ uid }: { uid: string }) {
           onChangeText={setText}
           onSend={sendTyped}
           recorder={recorder}
+          asking={
+            target && {
+              question: askAmount(target),
+              onCancel: () => {
+                setAskedId(null);
+                setSkippedId(target.id);
+              },
+            }
+          }
         />
       </SafeAreaView>
     </KeyboardAvoidingView>
