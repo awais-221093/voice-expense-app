@@ -27,6 +27,12 @@ export interface EditReply {
   after: EntryPatch;
 }
 
+/** Several entries fit what should change: the user taps one. */
+export interface ChooseReply {
+  kind: 'choose';
+  options: Pick<EditReply, 'entryId' | 'after'>[];
+}
+
 /** The answer to a question, as it was when asked. */
 export interface AnswerReply {
   kind: 'answer';
@@ -44,7 +50,7 @@ export interface HelpReply {
 }
 
 /** A reply that can't be worked out later from the entries. */
-export type StoredReply = EditReply | AnswerReply | HelpReply;
+export type StoredReply = EditReply | ChooseReply | AnswerReply | HelpReply;
 
 /** users/{uid}/commands/{id} — see docs/DATA_MODEL.md */
 export interface Command {

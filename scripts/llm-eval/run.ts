@@ -43,7 +43,11 @@ interface AssistantFile {
     id: number;
     message: string;
     /** Only the fields given are checked. */
-    expected: { intent: string; question?: Record<string, string | null> };
+    expected: {
+      intent: string;
+      question?: Record<string, unknown>;
+      edit?: { action: string; which?: Record<string, unknown>; change?: Record<string, unknown> };
+    };
   }[];
 }
 
@@ -101,10 +105,18 @@ async function runAssistant(provider: ProviderId, model: string) {
       const got = outcome.value;
       if (got.intent !== fx.expected.intent)
         problems.push(`intent: expected ${fx.expected.intent}, got ${got.intent}`);
-      const fields: Record<string, unknown> = 'question' in got ? { ...got.question } : {};
-      for (const [k, want] of Object.entries(fx.expected.question ?? {}))
-        if (fields[k] !== want)
-          problems.push(`${k}: expected ${JSON.stringify(want)}, got ${JSON.stringify(fields[k])}`);
+      const check = (wanted: object | undefined, fields: object | undefined, name = '') => {
+        for (const [k, want] of Object.entries(wanted ?? {})) {
+          const value = (fields as Record<string, unknown> | undefined)?.[k];
+          if (want && typeof want === 'object') check(want, value as object, `${name}${k}.`);
+          else if (value !== want)
+            problems.push(
+              `${name}${k}: expected ${JSON.stringify(want)}, got ${JSON.stringify(value)}`,
+            );
+        }
+      };
+      check(fx.expected.question, 'question' in got ? got.question : undefined);
+      check(fx.expected.edit, 'edit' in got ? got.edit : undefined);
     }
     if (!problems.length) passed++;
     console.log(

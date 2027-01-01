@@ -12,10 +12,15 @@ const LIST_MAX = 5;
 const MAX_DAYS = 731;
 const DAY_MS = 86_400_000;
 
-/** Words that usually start a question, in English, Roman Urdu and Urdu. A miss only costs a second AI call. */
+/**
+ * Words that usually ask a question or correct an entry, in English, Roman Urdu and Urdu.
+ * A wrong guess costs one more AI call, never a wrong result.
+ */
 const QUESTION =
   /[?؟]|\b(how (much|many)|what|when|which|who|show|list|tell me|total|kitn[aeiy]|kab|kaun|kis|batao|bata|dikhao|dikha|hisab)\b|کتن[اےی]|کب|کون|کس|بتاؤ|بتا|دکھاؤ|حساب/i;
-export const looksLikeQuestion = (text: string) => QUESTION.test(text);
+const CORRECTION =
+  /\b(delete|remove|cancel|change|correct|fix|update|edit|rename|instead|actually|wrong|should be|make (it|that|this|the)|last one|that was|it was|hata ?(o|do)|mita ?(o|do)|badal|badlo|kar ?do|galat|wal[aie])\b|ہٹا|مٹا|حذف|بدل|کر دو|غلط|وال[اےی]/i;
+export const looksLikeRequest = (text: string) => QUESTION.test(text) || CORRECTION.test(text);
 
 /** The days a question covers: what was said, else this month (a list looks back a year). */
 export function periodOf(q: Question, now: Date): { from: string; to: string } {

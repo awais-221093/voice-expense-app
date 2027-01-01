@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { answerQuestion, looksLikeQuestion, periodOf } from '@/features/chat/answer';
+import { answerQuestion, looksLikeRequest, periodOf } from '@/features/chat/answer';
 import { resolveNote, type ResolveContext } from '@/features/commands/resolve';
 import { filterFromParams, formatPeriod } from '@/features/entries/filter';
 import type { Entry } from '@/features/entries/types';
 import { parseAssistantReply, type Question } from '@/features/llm/assistant';
-import { DEFAULT_CATEGORIES, DEFAULT_KNOWN_SOURCES } from '@/features/llm/types';
+import { DEFAULT_CATEGORIES } from '@/features/llm/types';
 
-import { GROQ, aiEntry, fakeAi, makeCommand, makeEntry, ts } from './helpers';
+import { CONTEXT, aiEntry, fakeAi, makeCommand, makeEntry, ts } from './helpers';
 
 /** Tuesday. */
 const now = new Date(2027, 0, 12, 15, 0);
@@ -141,12 +141,7 @@ test('links into Activity are checked', () => {
 });
 
 const ctx = (over: Partial<ResolveContext>): ResolveContext => ({
-  knownSources: DEFAULT_KNOWN_SOURCES,
-  categories: DEFAULT_CATEGORIES,
-  timeZone: 'Asia/Karachi',
-  providers: [GROQ],
-  monthlyBudget: null,
-  categoryLimits: {},
+  ...CONTEXT,
   loadEntries: async () => entries,
   ...over,
 });
@@ -158,9 +153,9 @@ const petrolTotal = {
 
 test('questions are spotted in English, Roman Urdu and Urdu', () => {
   for (const t of ['how much on food', 'is mahine kitna kharcha hua', 'کتنا خرچ ہوا', 'petrol?'])
-    assert.equal(looksLikeQuestion(t), true, t);
+    assert.equal(looksLikeRequest(t), true, t);
   for (const t of ['100 for eggs', 'kal 500 ka petrol dalwaya', 'سو روپے کے انڈے'])
-    assert.equal(looksLikeQuestion(t), false, t);
+    assert.equal(looksLikeRequest(t), false, t);
 });
 
 test('a question is answered with one AI call and adds nothing', async () => {

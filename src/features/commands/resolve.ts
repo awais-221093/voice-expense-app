@@ -1,8 +1,11 @@
 // Decides what a note means. No Firebase or React Native imports, so it is tested in Node.
-import { answerQuestion, entriesNeeded, looksLikeQuestion } from '@/features/chat/answer';
+import type { Timestamp } from '@react-native-firebase/firestore';
+
+import { answerQuestion, entriesNeeded, looksLikeRequest } from '@/features/chat/answer';
 import { amountFromEntries, amountPatch, parseAmount } from '@/features/chat/amount';
+import { EDIT_DAYS, planEdit } from '@/features/chat/edit';
 import type { Entry } from '@/features/entries/types';
-import { askAssistant, type Question } from '@/features/llm/assistant';
+import { askAssistant, type AssistantResult } from '@/features/llm/assistant';
 import type { ProviderConfig } from '@/features/llm/ask';
 import { extractEntries } from '@/features/llm/extract';
 import type { AttemptRecord, LlmFailure } from '@/features/llm/types';
@@ -18,7 +21,8 @@ export interface ResolveContext {
   timeZone: string;
   monthlyBudget: number | null;
   categoryLimits: Record<string, number>;
-  /** The entries a question is about: every loan, or one period. */
+  toTimestamp: (d: Date) => Timestamp;
+  /** The entries a request is about: every loan, or one period. */
   loadEntries: (what: ReturnType<typeof entriesNeeded>) => Promise<Entry[]>;
   /** The entry this message answers (`cmd.replyTo`), if any. */
   target?: Entry | null;
@@ -72,10 +76,16 @@ const amountPlan = (cmd: NoteText, target: Entry, amount: number): CommandPlan =
   reply: { kind: 'edit', entryId: target.id, ...amountPatch(target, amount) },
 });
 
+/** Up to the end of today; an entry can also be dated tomorrow near midnight. */
+const lastDays = (now: Date, days: number) => ({
+  from: new Date(now.getFullYear(), now.getMonth(), now.getDate() - days),
+  to: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2),
+});
+
 /**
  * The one place a note goes through: text in, everything to write back out.
- * A question is tried first only when it looks like one, so normal notes cost one AI call and are
- * read by the same prompt as ever. Whatever the first guess misses, the other prompt gets a try.
+ * A question or a correction is tried first only when it looks like one, so normal notes cost one AI
+ * call and are read by the same prompt as ever. What the first guess misses, the other prompt tries.
  */
 export async function resolveNote(
   cmd: NoteText,
@@ -103,21 +113,29 @@ export async function resolveNote(
     attempts.push(...r.attempts);
     return r.outcome;
   };
-  const answer = async (q: Question) => {
+  /** null when the message asks for nothing after all. */
+  const answer = async (r: AssistantResult) => {
+    if (r.intent === 'note' || r.intent === 'unknown') return null;
     try {
-      const entries = await ctx.loadEntries(entriesNeeded(q, now));
-      return result({ ...done(cmd), reply: answerQuestion(q, entries, { ...ctx, now }) });
+      const reply =
+        r.intent === 'question'
+          ? answerQuestion(r.question, await ctx.loadEntries(entriesNeeded(r.question, now)), {
+              ...ctx,
+              now,
+            })
+          : planEdit(r.edit, await ctx.loadEntries(lastDays(now, EDIT_DAYS)), { ...ctx, target });
+      return result({ ...done(cmd), reply });
     } catch {
       return failed({ kind: 'transient', reason: 'could not load the entries' });
     }
   };
 
-  const questionFirst = looksLikeQuestion(cmd.transcript);
-  if (questionFirst) {
+  const requestFirst = looksLikeRequest(cmd.transcript);
+  if (requestFirst) {
     const asked = await askFor();
     if (asked.kind === 'transient' || asked.kind === 'fatal') return failed(asked);
-    if (asked.kind === 'parsed' && asked.value.intent === 'question')
-      return answer(asked.value.question);
+    const answered = asked.kind === 'parsed' ? await answer(asked.value) : null;
+    if (answered) return answered;
   }
 
   const note = await extractEntries({ ctx: extraction, providers, fetchImpl });
@@ -129,9 +147,7 @@ export async function resolveNote(
     return result(target && amount !== null ? amountPlan(cmd, target, amount) : plan);
   }
 
-  if (questionFirst) return result({ ...done(cmd), reply: { kind: 'help' } });
+  if (requestFirst) return result({ ...done(cmd), reply: { kind: 'help' } });
   const asked = await askFor();
-  return asked.kind === 'parsed' && asked.value.intent === 'question'
-    ? answer(asked.value.question)
-    : result(plan);
+  return (asked.kind === 'parsed' && (await answer(asked.value))) || result(plan);
 }

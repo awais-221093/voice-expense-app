@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import { amountFromEntries, amountPatch, entryToAsk, parseAmount } from '@/features/chat/amount';
 import { resolveLocally, resolveNote } from '@/features/commands/resolve';
 import { matchesPatch } from '@/features/entries/patch';
-import { DEFAULT_CATEGORIES, DEFAULT_KNOWN_SOURCES, type ParsedEntry } from '@/features/llm/types';
+import { type ParsedEntry } from '@/features/llm/types';
 
-import { GROQ, NOW, aiEntry, fakeAi, makeCommand, makeEntry, ts } from './helpers';
+import { CONTEXT, NOW, aiEntry, fakeAi, makeCommand, makeEntry, ts } from './helpers';
 
 test('plain amounts are read without the AI', () => {
   const cases: [string, number][] = [
@@ -112,13 +112,7 @@ test('one missing amount is asked at a time', () => {
 });
 
 const ctx = {
-  knownSources: DEFAULT_KNOWN_SOURCES,
-  categories: DEFAULT_CATEGORIES,
-  timeZone: 'Asia/Karachi',
-  monthlyBudget: null,
-  categoryLimits: {},
-  loadEntries: async () => [],
-  providers: [GROQ],
+  ...CONTEXT,
 };
 const answer = (transcript: string) => makeCommand({ id: 'x', transcript, replyTo: medicine.id });
 

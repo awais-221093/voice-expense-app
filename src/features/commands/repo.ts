@@ -11,7 +11,8 @@ import {
 } from '@react-native-firebase/firestore';
 
 import { editFields } from '@/features/entries/repo';
-import type { EntryFields } from '@/features/entries/types';
+import { currentValues } from '@/features/chat/edit';
+import type { Entry, EntryFields, EntryPatch } from '@/features/entries/types';
 import type { AttemptRecord } from '@/features/llm/types';
 import { appVersion } from '@/lib/appInfo';
 import { logOnFail } from '@/lib/debugLog';
@@ -112,6 +113,16 @@ export function commitProcessingResult(
   });
 
   batch.commit().catch(logOnFail('commit processing result'));
+}
+
+/** The user picked which entry a correction was meant for. */
+export function chooseEdit(uid: string, cmdId: string, entry: Entry, after: EntryPatch) {
+  const now = Timestamp.now();
+  const reply = { kind: 'edit', entryId: entry.id, before: currentValues(entry, after), after };
+  const batch = writeBatch(db);
+  batch.update(paths.entry(uid, entry.id), editFields(after, now));
+  batch.update(paths.command(uid, cmdId), { reply, updatedAt: now });
+  batch.commit().catch(logOnFail('choose edit'));
 }
 
 /** Retry button, or automatic once after a key/model change: back to the normal queue. */

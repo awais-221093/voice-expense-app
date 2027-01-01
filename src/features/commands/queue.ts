@@ -1,4 +1,5 @@
 // Processing queue (plan §6.3). Derived from Firestore — there is no separate local queue to drift.
+import { Timestamp } from '@react-native-firebase/firestore';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
@@ -41,6 +42,7 @@ async function processCommand(uid: string, cmd: Command) {
     providers,
     monthlyBudget: settings.monthlyBudget,
     categoryLimits: settings.categoryLimits,
+    toTimestamp: (d) => Timestamp.fromDate(d),
     loadEntries: (what) => findEntries(uid, what),
     target: cmd.replyTo ? await getEntry(uid, cmd.replyTo) : null,
   });

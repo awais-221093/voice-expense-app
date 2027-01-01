@@ -7,7 +7,12 @@
       "message": "how much did I spend this month",
       "expected": {
         "intent": "question",
-        "question": { "measure": "total", "type": "expense", "category": null, "text": null }
+        "question": {
+          "measure": "total",
+          "type": "expense",
+          "category": null,
+          "text": null
+        }
       }
     },
     {
@@ -52,29 +57,55 @@
     {
       "id": 5,
       "message": "اس مہینے کھانے پر کتنا خرچ ہوا",
-      "expected": { "intent": "question", "question": { "measure": "total", "category": "food" } }
+      "expected": {
+        "intent": "question",
+        "question": {
+          "measure": "total",
+          "category": "food"
+        }
+      }
     },
     {
       "id": 6,
       "message": "how much does ahmed owe me",
-      "expected": { "intent": "question", "question": { "measure": "balance", "person": "ahmed" } }
+      "expected": {
+        "intent": "question",
+        "question": {
+          "measure": "balance",
+          "person": "ahmed"
+        }
+      }
     },
     {
       "id": 7,
       "message": "who owes me money",
-      "expected": { "intent": "question", "question": { "measure": "balance", "person": null } }
+      "expected": {
+        "intent": "question",
+        "question": {
+          "measure": "balance",
+          "person": null
+        }
+      }
     },
     {
       "id": 8,
       "message": "budget kitna bacha hai",
-      "expected": { "intent": "question", "question": { "measure": "budget" } }
+      "expected": {
+        "intent": "question",
+        "question": {
+          "measure": "budget"
+        }
+      }
     },
     {
       "id": 9,
       "message": "when did I last pay the electricity bill",
       "expected": {
         "intent": "question",
-        "question": { "measure": "list", "text": "electricity bill" }
+        "question": {
+          "measure": "list",
+          "text": "electricity bill"
+        }
       }
     },
     {
@@ -82,18 +113,34 @@
       "message": "what was the most expensive thing I bought this week",
       "expected": {
         "intent": "question",
-        "question": { "measure": "biggest", "from": "2026-11-09", "to": "2026-11-13" }
+        "question": {
+          "measure": "biggest",
+          "from": "2026-11-09",
+          "to": "2026-11-13"
+        }
       }
     },
     {
       "id": 11,
       "message": "how many times did I buy milk this month",
-      "expected": { "intent": "question", "question": { "measure": "count", "text": "milk" } }
+      "expected": {
+        "intent": "question",
+        "question": {
+          "measure": "count",
+          "text": "milk"
+        }
+      }
     },
     {
       "id": 12,
       "message": "how much do I spend per day",
-      "expected": { "intent": "question", "question": { "measure": "average", "type": "expense" } }
+      "expected": {
+        "intent": "question",
+        "question": {
+          "measure": "average",
+          "type": "expense"
+        }
+      }
     },
     {
       "id": 13,
@@ -111,11 +158,138 @@
     {
       "id": 14,
       "message": "show my savings this year",
-      "expected": { "intent": "question", "question": { "type": "savings", "from": "2026-01-01" } }
+      "expected": {
+        "intent": "question",
+        "question": {
+          "type": "savings",
+          "from": "2026-01-01"
+        }
+      }
     },
-    { "id": 15, "message": "what 200 for petrol from cash", "expected": { "intent": "note" } },
-    { "id": 16, "message": "gave ali 500 how nice", "expected": { "intent": "note" } },
-    { "id": 17, "message": "which phone should I buy", "expected": { "intent": "unknown" } },
-    { "id": 18, "message": "how is the weather", "expected": { "intent": "unknown" } }
+    {
+      "id": 15,
+      "message": "what 200 for petrol from cash",
+      "expected": {
+        "intent": "note"
+      }
+    },
+    {
+      "id": 16,
+      "message": "gave ali 500 how nice",
+      "expected": {
+        "intent": "note"
+      }
+    },
+    {
+      "id": 17,
+      "message": "which phone should I buy",
+      "expected": {
+        "intent": "unknown"
+      }
+    },
+    {
+      "id": 18,
+      "message": "how is the weather",
+      "expected": {
+        "intent": "unknown"
+      }
+    },
+    {
+      "id": 19,
+      "message": "make the last one 250",
+      "expected": {
+        "intent": "edit",
+        "edit": {
+          "action": "change",
+          "change": {
+            "amount": 250,
+            "category": null
+          }
+        }
+      }
+    },
+    {
+      "id": 20,
+      "message": "delete the last entry",
+      "expected": {
+        "intent": "edit",
+        "edit": {
+          "action": "delete"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "message": "the petrol was 800 not 500",
+      "expected": {
+        "intent": "edit",
+        "edit": {
+          "action": "change",
+          "which": {
+            "text": "petrol",
+            "amount": 500
+          },
+          "change": {
+            "amount": 800
+          }
+        }
+      }
+    },
+    {
+      "id": 22,
+      "message": "change the milk to groceries",
+      "expected": {
+        "intent": "edit",
+        "edit": {
+          "action": "change",
+          "which": {
+            "text": "milk"
+          },
+          "change": {
+            "category": "groceries"
+          }
+        }
+      }
+    },
+    {
+      "id": 23,
+      "message": "wo cash se nahi bank se tha",
+      "expected": {
+        "intent": "edit",
+        "edit": {
+          "action": "change",
+          "change": {
+            "source": "bank"
+          }
+        }
+      }
+    },
+    {
+      "id": 24,
+      "message": "petrol wala delete kar do",
+      "expected": {
+        "intent": "edit",
+        "edit": {
+          "action": "delete",
+          "which": {
+            "text": "petrol"
+          }
+        }
+      }
+    },
+    {
+      "id": 25,
+      "message": "fixed the car for 5000",
+      "expected": {
+        "intent": "note"
+      }
+    },
+    {
+      "id": 26,
+      "message": "delete all my entries",
+      "expected": {
+        "intent": "unknown"
+      }
+    }
   ]
 }
