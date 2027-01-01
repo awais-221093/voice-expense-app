@@ -96,9 +96,9 @@ Fix only confirmed findings, one branch + PR each, and mark them fixed in the do
 
 ## Project facts
 - Android package: **`com.voiceexpense.app`** (must match the Firebase Android app). Android only, min SDK 33.
-- Navigation: bottom tabs **Home · Activity · [raised mic] · Insights · Profile** (`src/app/(tabs)/`).
-  Settings live in Profile. Recording, result card, toasts and the entry sheet live in
-  `RecorderProvider` above the tabs.
+- Navigation: bottom tabs **Chat · Overview · Activity · Insights · Profile** (`src/app/(tabs)/`).
+  Chat is the main screen and the only place to record or type notes. Settings live in Profile.
+  Entries open in `/entry`. Show toasts with `showToast` from `src/lib/toast.ts` (any screen).
 - Secrets never go in git: `google-services.json` and `.env` (LLM keys for `npm run eval`) are ignored.
   In the app, API keys live in SecureStore only.
 - Dev machine is Windows: no Python; Bash is Git Bash. Prefer Node one-liners for scripted edits.

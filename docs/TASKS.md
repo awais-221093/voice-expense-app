@@ -47,6 +47,10 @@ Owner: **A** = agent (code), **U** = user (installs, console, phone).
 - [~] A  Home tab redesign, Activity tab, Insights tab, Profile tab (settings moved)
 - [ ] U  Check on device: holding the tab-bar mic feels right; overlay never hides important content
 
+## Chat as the main screen (user request 2027-01-01)
+- [x] A  Chat tab, derived replies, details screen, Overview tab
+- [ ] U  `npm run prebuild:clean` + rebuild (date picker and svg are now linked), then check on device (ISSUES #26, #27)
+
 ## Phase 5 — Polish
 - [x] A  App icon + splash artwork (talking coin, `npm run icons`)
 - [~] A  Onboarding: first-run permission + model check flow review (speech setup opens once on first run)

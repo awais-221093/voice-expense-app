@@ -54,11 +54,13 @@ Currency is always PKR.
 
 ## The app
 
-Bottom tabs, with the mic in the middle so recording is one thumb-press away from anywhere:
+It opens on a chat, like a messenger:
 
-**Home · Activity · 🎙 · Insights · Profile**
+**Chat · Overview · Activity · Insights · Profile**
 
-- **Home** — spent today and this month, money in, anything that needs attention (a note that
+- **Chat** — type a note or use the mic; the app replies when it's added, or says what went wrong.
+  Tap a reply to see or edit the details.
+- **Overview** — spent today and this month, money in, anything that needs attention (a note that
   couldn't be processed yet), and your latest entries by day.
 - **Activity** — full history month by month, with filters (spent, money in, loans, savings,
   committee, needs review) and search.

@@ -2,6 +2,17 @@
 
 Newest first. Each entry: what changed, which branch, how to verify.
 
+## 2027-01-01 — Chat as the main screen
+
+Branch `feat/chat-home` (DECISIONS #31–#33). Before it, `fix/missing-build-files` (#196): logo and two native dependencies were missing from a clean build.
+
+- **Chat tab** opens first: text box + mic, my notes on the right, the app's replies on the left (added / check it / retrying / failed with the reason). History is kept and loads on scroll.
+- **Details screen** (`/entry`) replaces the bottom sheet. Tap a success reply to edit; tap a failed one to add it by hand; Retry is on the reply.
+- **Overview tab** is the old Home. Tab-bar mic, pop-ups and "Default input" removed.
+- Toasts are a store, which also fixes the API keys screen crashing on open. Spending-limit alerts run above the tabs, so they fire while in Chat.
+
+Verified: typecheck ✓, lint ✓, `npx expo export --platform android` ✓, reply texts checked for every outcome. Not run on a device (ISSUES #27).
+
 ## 2026-11-28 — Manual testing issue fixes (28/11 batch)
 
 Branch `fix/issues-28nov`. Three issues from manual testing:
