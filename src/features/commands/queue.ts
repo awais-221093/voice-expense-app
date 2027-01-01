@@ -9,6 +9,7 @@ import { findEntries, getEntry } from '@/features/entries/repo';
 import type { ProviderConfig } from '@/features/llm/ask';
 import { PROVIDER_IDS, type ProviderId } from '@/features/llm/types';
 import { getSettingsSnapshot, useSettings } from '@/features/settings/store';
+import { isStorageFull, useStorage } from '@/features/storage/save';
 import { log } from '@/lib/debugLog';
 import { isOnline, onNetworkChange } from '@/lib/network';
 import { deviceTimeZone } from '@/lib/time';
@@ -102,6 +103,8 @@ export function useProcessingQueue(uid: string, open: Command[]) {
       });
 
   const run = async () => {
+    // The result couldn't be saved, so don't spend an AI call on it. Notes wait as "pending".
+    if (isStorageFull()) return;
     runLocal();
     if (running.current) {
       rerun.current = true;
@@ -119,6 +122,7 @@ export function useProcessingQueue(uid: string, open: Command[]) {
         .sort((a, b) => a.createdAt.toMillis() - b.createdAt.toMillis());
       for (let i = 0; i < due.length; i++) {
         const cmd = due[i];
+        if (isStorageFull()) break;
         // Space out LLM calls to respect provider rate limits when many commands queue up.
         if (i > 0) await delay(INTER_CALL_MS);
         handled.current.set(cmd.id, cmd.updatedAt.toMillis());
@@ -154,9 +158,13 @@ export function useProcessingQueue(uid: string, open: Command[]) {
   useEffect(() => {
     const unsubNet = onNetworkChange((online) => online && runRef.current());
     const sub = AppState.addEventListener('change', (s) => s === 'active' && runRef.current());
+    const unsubStorage = useStorage.subscribe(
+      (s, before) => before.level === 'full' && s.level !== 'full' && runRef.current(),
+    );
     return () => {
       unsubNet();
       sub.remove();
+      unsubStorage();
       if (timer.current) clearTimeout(timer.current);
     };
   }, []);

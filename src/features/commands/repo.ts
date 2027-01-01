@@ -14,8 +14,8 @@ import { editFields } from '@/features/entries/repo';
 import { currentValues } from '@/features/chat/edit';
 import type { Entry, EntryFields, EntryPatch } from '@/features/entries/types';
 import type { AttemptRecord } from '@/features/llm/types';
+import { save } from '@/features/storage/save';
 import { appVersion } from '@/lib/appInfo';
-import { logOnFail } from '@/lib/debugLog';
 import { db, paths } from '@/lib/firebase';
 import { dateWithTimeOf } from '@/lib/time';
 
@@ -48,7 +48,7 @@ export function createCommand(
     meta: { ...meta, appVersion },
     ...extra,
   };
-  setDoc(ref, data).catch(logOnFail('create command'));
+  save('create command', () => setDoc(ref, data), data);
   return ref.id;
 }
 
@@ -116,7 +116,7 @@ export function commitProcessingResult(
     updatedAt: now,
   });
 
-  batch.commit().catch(logOnFail('commit processing result'));
+  save('commit processing result', () => batch.commit());
 }
 
 /** The user picked which entry a correction was meant for. */
@@ -126,25 +126,27 @@ export function chooseEdit(uid: string, cmdId: string, entry: Entry, after: Entr
   const batch = writeBatch(db);
   batch.update(paths.entry(uid, entry.id), editFields(after, now));
   batch.update(paths.command(uid, cmdId), { reply, updatedAt: now });
-  batch.commit().catch(logOnFail('choose edit'));
+  save('choose edit', () => batch.commit());
 }
 
 /** Retry button, or automatic once after a key/model change: back to the normal queue. */
 export function requeueCommand(uid: string, id: string) {
-  updateDoc(paths.command(uid, id), {
-    status: 'pending',
-    statusReason: null,
-    attemptCount: 0,
-    nextRetryAt: null,
-    updatedAt: Timestamp.now(),
-  }).catch(logOnFail('requeue command'));
+  save('requeue command', () =>
+    updateDoc(paths.command(uid, id), {
+      status: 'pending',
+      statusReason: null,
+      attemptCount: 0,
+      nextRetryAt: null,
+      updatedAt: Timestamp.now(),
+    }),
+  );
 }
 
 /** Hide a failed / entry-less row. Nothing is deleted (DECISIONS #7). */
 export function dismissCommand(uid: string, id: string) {
   const now = Timestamp.now();
-  updateDoc(paths.command(uid, id), { dismissedAt: now, updatedAt: now }).catch(
-    logOnFail('dismiss command'),
+  save('dismiss command', () =>
+    updateDoc(paths.command(uid, id), { dismissedAt: now, updatedAt: now }),
   );
 }
 
@@ -169,5 +171,5 @@ export function createManualEntry(uid: string, cmd: Command, fields: EntryFields
     updatedAt: now,
   });
   batch.update(paths.command(uid, cmd.id), { entryIds: arrayUnion(id), updatedAt: now });
-  batch.commit().catch(logOnFail('create manual entry'));
+  save('create manual entry', () => batch.commit());
 }

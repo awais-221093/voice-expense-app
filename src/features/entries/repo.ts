@@ -12,7 +12,7 @@ import {
   writeBatch,
 } from '@react-native-firebase/firestore';
 
-import { logOnFail } from '@/lib/debugLog';
+import { save } from '@/features/storage/save';
 import { db, paths } from '@/lib/firebase';
 
 import type { Entry, EntryFields, EntryPatch } from './types';
@@ -66,7 +66,7 @@ export const editFields = (patch: EntryPatch, now = Timestamp.now()) => ({
 
 /** Changes only these fields, so a "please check" flag stays until the flagged part is fixed. */
 export function patchEntry(uid: string, id: string, patch: EntryPatch) {
-  updateDoc(paths.entry(uid, id), editFields(patch)).catch(logOnFail('patch entry'));
+  save('patch entry', () => updateDoc(paths.entry(uid, id), editFields(patch)));
 }
 
 /** Soft delete / restore (Undo). No hard deletes anywhere. */
@@ -75,7 +75,7 @@ export function setEntriesDeleted(uid: string, ids: string[], deleted: boolean) 
   const now = Timestamp.now();
   const batch = writeBatch(db);
   ids.forEach((id) => batch.update(paths.entry(uid, id), { deleted, updatedAt: now }));
-  batch.commit().catch(logOnFail(deleted ? 'delete entries' : 'restore entries'));
+  save(deleted ? 'delete entries' : 'restore entries', () => batch.commit());
 }
 
 /** Auto-created income entry when the user confirms their salary arrived. */
@@ -83,29 +83,31 @@ export function createSalaryEntry(uid: string, amount: number, monthDate: Date) 
   const ref = doc(paths.entries(uid));
   const now = Timestamp.now();
   const spentAt = Timestamp.fromDate(monthDate);
-  setDoc(ref, {
-    id: ref.id,
-    commandId: null,
-    // Not `income`: that isn't a type in the data model, so the rules would reject the write.
-    type: 'other',
-    direction: 'inflow',
-    amount,
-    description: 'Monthly salary',
-    source: 'salary',
-    category: null,
-    person: null,
-    spentAt,
-    currency: 'PKR',
-    needsReview: false,
-    reviewReason: null,
-    confidence: null,
-    edited: false,
-    editedAt: null,
-    original: null,
-    deleted: false,
-    createdAt: now,
-    updatedAt: now,
-  }).catch(logOnFail('create salary entry'));
+  save('create salary entry', () =>
+    setDoc(ref, {
+      id: ref.id,
+      commandId: null,
+      // Not `income`: that isn't a type in the data model, so the rules would reject the write.
+      type: 'other',
+      direction: 'inflow',
+      amount,
+      description: 'Monthly salary',
+      source: 'salary',
+      category: null,
+      person: null,
+      spentAt,
+      currency: 'PKR',
+      needsReview: false,
+      reviewReason: null,
+      confidence: null,
+      edited: false,
+      editedAt: null,
+      original: null,
+      deleted: false,
+      createdAt: now,
+      updatedAt: now,
+    }),
+  );
   return ref.id;
 }
 
@@ -123,20 +125,22 @@ export function repeatEntry(uid: string, entry: Entry): string {
     person: entry.person ?? null,
     spentAt: now,
   };
-  setDoc(ref, {
-    id: ref.id,
-    commandId: null,
-    ...fields,
-    currency: 'PKR',
-    needsReview: false,
-    reviewReason: null,
-    confidence: null,
-    edited: true,
-    editedAt: now,
-    original: null,
-    deleted: false,
-    createdAt: now,
-    updatedAt: now,
-  }).catch(logOnFail('repeat entry'));
+  save('repeat entry', () =>
+    setDoc(ref, {
+      id: ref.id,
+      commandId: null,
+      ...fields,
+      currency: 'PKR',
+      needsReview: false,
+      reviewReason: null,
+      confidence: null,
+      edited: true,
+      editedAt: now,
+      original: null,
+      deleted: false,
+      createdAt: now,
+      updatedAt: now,
+    }),
+  );
   return ref.id;
 }
