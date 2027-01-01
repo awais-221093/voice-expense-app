@@ -27,7 +27,7 @@ users/{uid}/entries/{entryId}
 | dismissedAt | Timestamp \| null | written as null on create; set when the user hides a failed / entry-less row (DECISIONS #7, #15) |
 | preset | object \| null (optional) | a one-tap note: the entry's fields without `spentAt`, saved without the AI (added 2027-01-01) |
 | replyTo | string \| null (optional) | entry id whose missing amount this message answers (added 2027-01-01) |
-| reply | object \| null (optional) | what the message did when it added no entry (added 2027-01-01). `{kind: 'edit', entryId, before, after}`: it changed an entry; `before` / `after` hold the same fields, for Undo. `{kind: 'answer', title, detail, lines, filter}`: the answer to a question as it was when asked; `filter` = which entries it counted. `{kind: 'help'}`: a question that wasn't understood. Such commands have `entryIds: []` and `dismissedAt` set |
+| reply | object \| null (optional) | what the message did when it added no entry (added 2027-01-01). `{kind: 'edit', entryId, before, after}`: it changed an entry; `before` / `after` hold the same fields, for Undo. `{kind: 'answer', title, detail, lines, filter}`: the answer to a question as it was when asked; `filter` = which entries it counted. `{kind: 'choose', options: [{entryId, after}]}`: several entries fit the correction; the one the user taps turns it into an `edit`. `{kind: 'help'}`: a request that wasn't understood. Such commands have `entryIds: []` and `dismissedAt` set |
 | meta | `{sttEngine, locale, recordingMode, appVersion}` | `sttEngine`: `on-device` \| `online` \| `typed`; `recordingMode`: `hold` \| `tap` \| `typed` (typed = keyboard note, added 2026-11-21) |
 
 ## entries/{entryId}

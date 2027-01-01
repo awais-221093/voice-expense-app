@@ -7,7 +7,6 @@ This file must always exist, even when the queue is empty.
 
 | # | Task | Plan | Branch | Status |
 |---|---|---|---|---|
-| 7 | Edit or delete by talking, with Undo | [plan](plans/CHAT_FEATURES_PLAN.md) | `feat/edit-by-talking` | planned |
 | 8 | Weekly summary in the chat | [plan](plans/CHAT_FEATURES_PLAN.md) | `feat/weekly-summary` | planned |
 | 9 | Repeating entries with a due card | [plan](plans/CHAT_FEATURES_PLAN.md) | `feat/repeating-entries` | planned |
 | 10 | Committee tracker | [plan](plans/CHAT_FEATURES_PLAN.md) | `feat/committee-tracker` | planned |
