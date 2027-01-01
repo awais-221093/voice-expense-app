@@ -2,6 +2,15 @@
 
 Newest first. Each entry: what changed, which branch, how to verify.
 
+## 2027-01-01 — Audit 2: bugs and APK security
+
+Report and status: `docs/AUDIT.md`, *Audit 2* (#198). One PR per group:
+
+- **Bugs:** salary entry rejected and crashing Insights (#199), AI replies (#200), settings after switching account and Wi-Fi without internet (#201).
+- **Security:** Gemini key out of the URL (#202), screen privacy with the app lock (#203), APK hardening (#204), release signing (#205).
+
+Verified: typecheck ✓, lint ✓, Android bundle ✓, mocked checks for AI replies and salary totals, generated manifest and signing config inspected. No APK was built and nothing ran on a device (ISSUES #29–#31).
+
 ## 2027-01-01 — Chat as the main screen
 
 Branch `feat/chat-home` (DECISIONS #31–#33). Before it, `fix/missing-build-files` (#196): logo and two native dependencies were missing from a clean build.
