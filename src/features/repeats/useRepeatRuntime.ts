@@ -1,18 +1,18 @@
 import { useEffect } from 'react';
 
 import { syncScheduled } from '@/features/reminder/notifications';
-import { useSettings } from '@/features/settings/store';
 import { useNow } from '@/lib/useNow';
 
-import { activeRepeats, planNotifications } from './plan';
+import { planNotifications } from './plan';
+import { useRepeats } from './useRepeats';
 
 const KIND = { prefix: 'repeat-', channelId: 'repeats', channelName: 'Repeating entries' };
 
 /** Keeps a notification scheduled for the next due days. Mount once while signed in. */
-export function useRepeatRuntime() {
+export function useRepeatRuntime(uid: string) {
   const now = useNow();
-  const recurring = useSettings((s) => s.settings.recurring);
-  const planned = planNotifications(activeRepeats(recurring), now).map((n) => ({
+  const { repeats, paid } = useRepeats(uid, now);
+  const planned = planNotifications(repeats, now, paid).map((n) => ({
     id: n.id,
     at: n.date.getTime(),
     // No amount: this can show on the lock screen.

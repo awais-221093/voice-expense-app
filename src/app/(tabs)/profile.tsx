@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText, Button, Chip, Segmented } from '@/components/ui';
+import { activeCommittees } from '@/features/committees/plan';
 import type { ProviderId } from '@/features/llm/types';
 import { setAppLockEnabled, useAppLock } from '@/features/lock/appLock';
 import { ensurePermission, useReminderPrefs } from '@/features/reminder/notifications';
@@ -53,6 +54,7 @@ export default function ProfileScreen() {
   const c = useTheme();
   const { settings, keys, update } = useSettings();
   const repeats = activeRepeats(settings.recurring);
+  const committees = activeCommittees(settings.committees);
   const keysConfigured = Object.values(keys).filter(Boolean).length;
   const [installed, setInstalled] = useState<string[] | null>(null);
   const themeMode = useThemeMode((s) => s.mode);
@@ -125,6 +127,19 @@ export default function ProfileScreen() {
             <AppText muted style={styles.flex}>
               {repeats.map((r) => r.fields.description ?? r.fields.type).join(' · ') ||
                 'Rent, internet, school fees… none yet'}
+            </AppText>
+            <MaterialCommunityIcons name="chevron-right" size={24} color={c.textMuted} />
+          </Pressable>
+        </Section>
+
+        <Section title="Committees">
+          <Pressable
+            onPress={() => router.navigate('/committees')}
+            accessibilityRole="button"
+            accessibilityHint="Opens the committee tracker"
+            style={[styles.limitsRow, { backgroundColor: c.surface }]}>
+            <AppText muted style={styles.flex}>
+              {committees.map((k) => k.name).join(' · ') || 'Instalments and payouts, none yet'}
             </AppText>
             <MaterialCommunityIcons name="chevron-right" size={24} color={c.textMuted} />
           </Pressable>

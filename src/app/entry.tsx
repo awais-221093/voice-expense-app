@@ -6,6 +6,7 @@ import { EntryForm } from '@/components/EntryForm';
 import { AppText, Button } from '@/components/ui';
 import { useCommand } from '@/features/commands/hooks';
 import { createManualEntry } from '@/features/commands/repo';
+import { committeeRepeat } from '@/features/committees/plan';
 import { deleteWithUndo } from '@/features/entries/actions';
 import { useEntry } from '@/features/entries/hooks';
 import { updateEntry } from '@/features/entries/repo';
@@ -33,13 +34,19 @@ function EntryDetails({ uid }: { uid: string }) {
     repeatId?: string;
     day?: string;
   }>();
-  const recurring = useSettings((s) => s.settings.recurring);
+  const { recurring, committees } = useSettings((s) => s.settings);
   const entries = useEntry(uid, id ?? null);
   const commands = useCommand(uid, id ? null : (commandId ?? null));
   const entry = entries.data[0];
   const command = commands.data[0];
 
-  const due = repeatId && isISODate(day) ? recurring[repeatId] : undefined;
+  const committee = repeatId ? committees[repeatId] : undefined;
+  const due =
+    !isISODate(day) || !repeatId
+      ? undefined
+      : committee
+        ? committeeRepeat(committee)
+        : recurring[repeatId];
   if (due && isISODate(day))
     return (
       <EntryForm
