@@ -267,7 +267,8 @@ function LockSection() {
         onChange={toggle}
       />
       <AppText variant="small" muted>
-        Asks again after the app has been in the background for 30 seconds.
+        Asks again after the app has been in the background for 30 seconds. Screenshots are blocked
+        and the app is hidden in recent apps.
       </AppText>
     </Section>
   );
