@@ -164,15 +164,11 @@ async function callGemini(req: ChatRequest): Promise<ChatResult> {
   };
   if (system) body.systemInstruction = { parts: [{ text: system }] };
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  // Header, not ?key=: URLs end up in proxy and server logs.
+  const headers = { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey };
 
-  const json = await doFetch(
-    url,
-    { 'Content-Type': 'application/json' },
-    body,
-    timeoutMs,
-    fetchImpl,
-  );
+  const json = await doFetch(url, headers, body, timeoutMs, fetchImpl);
 
   if (json._status >= 200 && json._status < 300) {
     const content: unknown = json?.candidates?.[0]?.content?.parts?.[0]?.text;
