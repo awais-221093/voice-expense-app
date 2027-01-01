@@ -125,6 +125,7 @@ Then:
 npm run eval                         # runs both providers that have a key
 npm run eval -- --provider groq      # one provider only
 npm run eval -- --only 5             # first 5 fixtures (quick check)
+npm run eval -- --suite assistant    # only the chat questions
 ```
 
 ## npm shortcuts

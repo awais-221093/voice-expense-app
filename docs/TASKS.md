@@ -94,3 +94,4 @@ Owner: **A** = agent (code), **U** = user (installs, console, phone).
 - [x] A  Step 3: The category is a chip on each expense line in the chat: tap it to change it in place (`feat/quick-category`)
 - [x] A  Step 4: When an amount is missing the reply asks "How much for medicine?" and the next message answers it (`feat/ask-missing-amount`)
 - [x] A  Step 5: One-tap buttons above the text box for things logged at least 3 times in the last 60 days with the same price and source (up to 5) (`feat/quick-buttons`)
+- [x] A  Step 6: Questions in the chat: totals, counts, daily average, biggest, latest, loan balances and budget left, in English, Urdu or Roman Urdu (`feat/ask-questions`)
