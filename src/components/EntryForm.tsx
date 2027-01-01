@@ -4,15 +4,13 @@ import { Timestamp, getDoc } from '@react-native-firebase/firestore';
 import { useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
+    Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Button, Chip, Segmented } from '@/components/ui';
 import type { Command } from '@/features/commands/types';
@@ -23,11 +21,11 @@ import { paths } from '@/lib/firebase';
 import { formatDayHeading, localISODate } from '@/lib/time';
 import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
 
-export type SheetTarget = { kind: 'edit'; entry: Entry } | { kind: 'manual'; command: Command };
+export type EntryTarget = { kind: 'edit'; entry: Entry } | { kind: 'manual'; command: Command };
 
 interface Props {
   uid: string;
-  target: SheetTarget;
+  target: EntryTarget;
   onSave: (fields: EntryFields) => void;
   onDelete?: () => void;
   onClose: () => void;
@@ -39,8 +37,8 @@ const QUICK_DAYS = [
   { label: 'Yesterday', daysAgo: 1 },
 ];
 
-/** Edit an entry, or create one by hand from a failed command (plan §6.4). Mount with a `key` per target. */
-export function EditEntrySheet({ uid, target, onSave, onDelete, onClose }: Props) {
+/** Details of an entry, editable, or a new one by hand from a failed command (plan §6.4). */
+export function EntryForm({ uid, target, onSave, onDelete, onClose }: Props) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
   const { knownSources, categories } = useSettings((s) => s.settings);
@@ -69,10 +67,10 @@ export function EditEntrySheet({ uid, target, onSave, onDelete, onClose }: Props
   const [said, setSaid] = useState<string | null>(
     target.kind === 'manual' ? target.command.transcript : null,
   );
-  // Captured once when the sheet opens; render must stay pure (no Date.now() in JSX).
+  // Captured once when the screen opens; render must stay pure (no Date.now() in JSX).
   const [openedAt] = useState(() => Date.now());
 
-  /** Same clock time on the day `daysAgo` before the sheet opened, but never in the future. */
+  /** Same clock time on the day `daysAgo` before the screen opened, but never in the future. */
   const onDay = (daysAgo: number) => {
     const d = new Date(openedAt - daysAgo * DAY_MS);
     const t = new Date(
@@ -115,29 +113,24 @@ export function EditEntrySheet({ uid, target, onSave, onDelete, onClose }: Props
     onClose();
   }
 
-  const input = [styles.input, { backgroundColor: c.surfaceAlt, color: c.text }];
+  const input = [styles.input, { backgroundColor: c.surface, color: c.text }];
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable
-        style={[styles.backdrop, { backgroundColor: c.overlay }]}
-        onPress={onClose}
-        accessibilityLabel="Close"
-      />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={[styles.sheet, { backgroundColor: c.surface }]}>
-        {/* Fixed above the scroll area so Close and Save stay reachable when the keyboard is up. */}
+    <KeyboardAvoidingView
+      behavior="padding"
+      style={[styles.flex, { backgroundColor: c.background }]}>
+      <SafeAreaView edges={['top']} style={styles.flex}>
+        {/* Fixed above the scroll area so Back and Save stay reachable when the keyboard is up. */}
         <View style={[styles.headerRow, { borderBottomColor: c.border }]}>
           <Pressable
             onPress={onClose}
             accessibilityRole="button"
-            accessibilityLabel="Close without saving"
+            accessibilityLabel="Go back without saving"
             style={styles.close}>
-            <MaterialCommunityIcons name="close" size={24} color={c.text} />
+            <MaterialCommunityIcons name="arrow-left" size={24} color={c.text} />
           </Pressable>
           <AppText variant="title" style={styles.flex} accessibilityRole="header">
-            {target.kind === 'edit' ? 'Edit entry' : 'Fix manually'}
+            {target.kind === 'edit' ? 'Entry details' : 'Add manually'}
           </AppText>
           <Button title="Save" onPress={save} disabled={!amountValid} style={styles.saveBtn} hitSlop={6} />
         </View>
@@ -316,8 +309,8 @@ export function EditEntrySheet({ uid, target, onSave, onDelete, onClose }: Props
             </View>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
-    </Modal>
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -333,13 +326,6 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFill },
-  sheet: {
-    marginTop: 'auto',
-    maxHeight: '90%',
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-  },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
