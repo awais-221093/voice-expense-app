@@ -97,3 +97,4 @@ Owner: **A** = agent (code), **U** = user (installs, console, phone).
 - [x] A  Step 6: Questions in the chat: totals, counts, daily average, biggest, latest, loan balances and budget left, in English, Urdu or Roman Urdu (`feat/ask-questions`)
 - [x] A  Step 7: Correct or delete an entry by message ("make the last one 250", "delete the petrol one") (`feat/edit-by-talking`)
 - [x] A  Step 8: A summary in the chat every Sunday at 8 pm: spent, biggest category, change from the week before, and money in (`feat/weekly-summary`)
+- [x] A  Step 9: Repeating entries (rent, internet), weekly or monthly, from Profile or "Repeat this entry" on any entry (`feat/repeating-entries`)
