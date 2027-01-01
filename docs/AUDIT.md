@@ -40,3 +40,36 @@ Severity: **high** = loses data or breaks a core flow · **medium** = wrong beha
 - Settings first run writes defaults only after the server confirms the doc is missing, so an offline cache can't overwrite real settings.
 - `useCollection` keys snapshots by query key, so switching months never shows the old month's data.
 - Totals use `spentAt` and count only `expense` entries (plan §6.1), and the Home month total uses the full month query, not the 100-entry list.
+
+---
+
+# Audit 2 — bugs and APK security (2027-01-01)
+
+Scope: all of `src/`, `app.json`, plugins, the generated `android/` project. The user asked for this
+audit **and** its fixes without a confirmation round, with the focus on decoding / reverse engineering
+the APK and no backend work. Found by reading the code; nothing was reproduced on a device.
+
+## Findings
+| # | Sev | Where | Problem | Fix | Status |
+|---|---|---|---|---|---|
+| D1 | high | `entries/repo.ts` `createSalaryEntry` | The salary entry is written with type `income`, which is not in the data model. Firestore rules reject it, so the salary disappears after sync, and Insights crashes while it is in the local cache (`byType["income"]` is undefined). | Use `other` + `inflow` (valid today); Insights tolerates unknown types. | open |
+| D2 | high | `llm/insightsPrompt.ts`, `ai-insights.tsx` | The AI reply is shown without checking its shape: a reply without `tips` or `points` crashes the screen. 1000 tokens also cuts long replies off. | Validate with zod; allow more tokens; readable errors. | open |
+| D3 | medium | `settings/store.ts` `startSettingsSync` | Signing in with another account keeps the previous account's salary, budget and lists in memory, and shows them until (or unless) the new account has settings. | Reset to defaults when the account changes. | open |
+| D4 | medium | `llm/providers.ts` `doFetch` | The timeout stops once headers arrive. If the body stalls, the call never ends and the whole note queue hangs. | Keep the timeout until the body is read. | open |
+| D5 | low | `commands/status.ts` | OpenAI, Anthropic and Gemini problems show raw text ("no openai API key"); only Groq and OpenRouter were named. | Know all five providers. | open |
+| D6 | low | `lib/network.ts` | On Wi-Fi without internet the queue correctly waits, but the UI says "Understanding…" forever. | Same online rule for the UI as for the queue. | open |
+| S1 | high | `android/app/build.gradle` (generated) | Release APKs are signed with the **public** React Native debug key. Anyone can modify the APK and sign it so that it installs over the real app and reads its data. | Config plugin: sign with a private keystore when one is configured. The user creates the keystore. | open |
+| S2 | medium | `llm/providers.ts` `callGemini` | The Gemini API key is part of the URL, where proxies and logs can record it. | Send it in the `x-goog-api-key` header. | open |
+| S3 | medium | `app.json` | `allowBackup` is on: the Firestore cache, sign-in session and debug log can leave the phone through Android backup or transfer. | `allowBackup: false` (data is in Firestore anyway). | open |
+| S4 | medium | `app.json` | R8 (rename and strip Java/Kotlin) is only on by template default and unused resources are kept. Class names and file names help someone reading the APK. | Turn both on explicitly, hide source file names, strip log calls. | open |
+| S5 | medium | App lock | With the app lock on, the recent-apps preview and screenshots still show money data. | Block screen capture (`FLAG_SECURE`) while the app lock is on. | open |
+| S6 | low | `AndroidManifest.xml` (generated) | Release APK asks for "draw over other apps" and old storage permissions it never uses. | `blockedPermissions`. | open |
+
+## Accepted (no change)
+- **An APK can always be decoded.** Hermes ships bytecode, not source, and R8 renames native code, but a determined person can still read both. So the APK must hold no secrets, and it doesn't: LLM keys are typed by the user and kept in SecureStore (Android Keystore).
+- **Firebase config in the APK is public by design.** Access is enforced by sign-in + Firestore rules. Optional: restrict the Android API key to this package and signing certificate (`docs/SETUP.md`).
+- **Root / tamper detection, certificate pinning:** easy to bypass or likely to break the app when a provider rotates certificates; not worth it for a personal app.
+- **`voiceexpenseapp://record` can be opened by a web page**, which starts a recording visibly in the chat. Needed by the launcher shortcut; the note only goes to the user's own account, and never starts behind the app lock.
+- **API keys stay on the phone after sign-out** (they belong to the phone, per the API keys screen). Remove them there before giving the phone away.
+- **`npm audit`** lists 21 issues, all in build tools (Metro, `ws`) or the web Firebase SDK that Android doesn't bundle. The suggested fixes downgrade React Native Firebase; wait for upstream updates.
+- **Default model names** for Anthropic and Gemini are old; check them on the API keys screen ("Test key") before using those providers.
