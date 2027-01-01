@@ -60,9 +60,7 @@ export function useEntriesSince(uid: string, since: Date | null) {
   return useCollection<Entry>(
     `since:${uid}:${since?.getTime()}`,
     () =>
-      since
-        ? query(paths.entries(uid), where('createdAt', '>=', Timestamp.fromDate(since)))
-        : null,
+      since ? query(paths.entries(uid), where('createdAt', '>=', Timestamp.fromDate(since))) : null,
     true,
   );
 }
