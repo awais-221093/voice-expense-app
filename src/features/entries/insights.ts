@@ -1,7 +1,24 @@
 // Pure monthly summaries for the Insights tab. No Firebase imports — easy to test.
 import { ENTRY_TYPES, type EntryType } from '@/features/llm/types';
 
+import { startOfDay, startOfMonth } from '@/lib/time';
+
 import type { Entry } from './types';
+
+/** Totals count only `expense` entries (plan §6.1 DECISION). */
+export function expenseTotals(entries: Entry[], now = new Date()) {
+  const dayStart = startOfDay(now).getTime();
+  const monthStart = startOfMonth(now).getTime();
+  let today = 0;
+  let month = 0;
+  for (const e of entries) {
+    if (e.type !== 'expense' || e.amount === null) continue;
+    const t = e.spentAt.toMillis();
+    if (t >= monthStart) month += e.amount;
+    if (t >= dayStart) today += e.amount;
+  }
+  return { today, month };
+}
 
 export interface Flow {
   inflow: number;
