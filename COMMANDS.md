@@ -36,7 +36,8 @@ npx expo lint          # first run creates eslint.config.js — answer "yes"
 ```powershell
 npx expo-doctor
 npx expo install --fix   # only if expo-doctor reports version mismatches
-npm run typecheck        # app + eval script
+npm run typecheck        # app + eval script + tests
+npm test                 # unit tests (tests/, no phone or network needed)
 npx expo lint            # lint
 ```
 
@@ -139,7 +140,7 @@ npm run eval -- --only 5             # first 5 fixtures (quick check)
 | `npm run apk` / `apk:build` / `apk:install` | Standalone APK: prebuild + build / build only (arm64) / install on the USB phone (§9) |
 | `npm run icons` | Regenerate the icon, splash and logo PNGs (§8) |
 | `npm run adb:reverse` | Phone reaches Metro on the PC over USB (port 8081) |
-| `npm run doctor` / `check` | `expo-doctor` / typecheck + lint |
+| `npm run doctor` / `check` | `expo-doctor` / typecheck + lint + unit tests |
 | `npm run firebase:deploy` | Deploy Firestore rules + indexes (§5) |
 
 ## 7. Feature packages (2026-11-21, IDEAS I6/I7)

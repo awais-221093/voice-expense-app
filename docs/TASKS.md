@@ -64,7 +64,7 @@ Owner: **A** = agent (code), **U** = user (installs, console, phone).
 
 ## Phase 6 — Hardening
 - [ ] A  Rules tests with emulator (`@firebase/rules-unit-testing`)
-- [ ] A  Unit tests for `schema.ts` and `status.ts` (pure, no device needed)
+- [x] A  Unit tests for the pure logic (`npm test`)
 - [ ] A  README rewrite (privacy note), release build steps
 - [ ] U  Confirm no secrets in git history
 
@@ -87,3 +87,6 @@ Owner: **A** = agent (code), **U** = user (installs, console, phone).
 - [ ] U  Standalone APK when wanted (COMMANDS §9)
 - [ ] U  `npm run prebuild:clean` + rebuild: `app.json` permission texts changed (U25)
 - [ ] U  On device: check the audit-2 fixes, sign-up and theme (ISSUES #15)
+
+## Ten chat features (2027-01-01, docs/plans/CHAT_FEATURES_PLAN.md)
+- [x] A  Step 1: Groundwork: one place decides what a note means (`commands/resolve.ts`), one shared AI runner (`llm/ask.ts`), and unit tests (`npm test`) (`feat/note-pipeline`)

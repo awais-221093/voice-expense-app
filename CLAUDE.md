@@ -115,7 +115,8 @@ Fix only confirmed findings, one branch + PR each, and mark them fixed in the do
 - No `console.*` in app code; use `log` from `src/lib/debugLog.ts`, and never log notes, amounts or keys.
 
 ## Before declaring a task done
-1. `npm run typecheck` (app + eval script) and `npx expo lint` — both must be clean.
+1. `npm run typecheck` (app + eval script), `npx expo lint` and `npm test` — all must be clean.
+   New logic goes in a pure function (no Firebase or React Native imports) with a test in `tests/`.
 2. For UI/route changes, `npx expo export --platform android --output-dir <scratchpad>` to prove the bundle builds.
 3. Update `docs/TASKS.md`, `PROGRESS.md`, `ISSUES.md` (and `DECISIONS.md` for deviations).
 4. Commit, push, create the PR, check it is mergeable, and share the link.
