@@ -20,7 +20,14 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "softwareKeyboardLayoutMode": "resize",
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_IMAGES"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -45,8 +52,14 @@
           ]
         }
       ],
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": false
+        }
+      ],
       "./plugins/withRecordShortcut",
+      "./plugins/withNoBackup",
       [
         "expo-notifications",
         {
@@ -58,7 +71,10 @@
         {
           "android": {
             "minSdkVersion": 33,
-            "kotlinVersion": "2.4.0"
+            "kotlinVersion": "2.4.0",
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "extraProguardRules": "# Hide source file names in the APK; mapping.txt still decodes crash traces.\n-renamesourcefileattribute SourceFile\n-keepattributes SourceFile,LineNumberTable\n# Drop verbose/debug/info logs from release builds.\n-assumenosideeffects class android.util.Log {\n  public static int v(...);\n  public static int d(...);\n  public static int i(...);\n}"
           }
         }
       ],

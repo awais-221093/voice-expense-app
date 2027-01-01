@@ -60,10 +60,10 @@ the APK and no backend work. Found by reading the code; nothing was reproduced o
 | D6 | low | `lib/network.ts` | On Wi-Fi without internet the queue correctly waits, but the UI says "Understanding…" forever. | Same online rule for the UI as for the queue. | fixed (`fix/account-and-network-state`) |
 | S1 | high | `android/app/build.gradle` (generated) | Release APKs are signed with the **public** React Native debug key. Anyone can modify the APK and sign it so that it installs over the real app and reads its data. | Config plugin: sign with a private keystore when one is configured. The user creates the keystore. | open |
 | S2 | medium | `llm/providers.ts` `callGemini` | The Gemini API key is part of the URL, where proxies and logs can record it. | Send it in the `x-goog-api-key` header. | fixed (`security/gemini-key-header`) |
-| S3 | medium | `app.json` | `allowBackup` is on: the Firestore cache, sign-in session and debug log can leave the phone through Android backup or transfer. | `allowBackup: false` (data is in Firestore anyway). | open |
-| S4 | medium | `app.json` | R8 (rename and strip Java/Kotlin) is only on by template default and unused resources are kept. Class names and file names help someone reading the APK. | Turn both on explicitly, hide source file names, strip log calls. | open |
+| S3 | medium | `app.json` | `allowBackup` is on: the Firestore cache, sign-in session and debug log can leave the phone through Android backup or transfer. | `allowBackup: false` (data is in Firestore anyway). | fixed (`security/apk-hardening`) |
+| S4 | medium | `app.json` | R8 (rename and strip Java/Kotlin) is only on by template default and unused resources are kept. Class names and file names help someone reading the APK. | Turn both on explicitly, hide source file names, strip log calls. | fixed (`security/apk-hardening`) |
 | S5 | medium | App lock | With the app lock on, the recent-apps preview and screenshots still show money data. | Block screen capture (`FLAG_SECURE`) while the app lock is on. | fixed (`security/screen-privacy`) |
-| S6 | low | `AndroidManifest.xml` (generated) | Release APK asks for "draw over other apps" and old storage permissions it never uses. | `blockedPermissions`. | open |
+| S6 | low | `AndroidManifest.xml` (generated) | Release APK asks for "draw over other apps" and old storage permissions it never uses. | `blockedPermissions`. | fixed (`security/apk-hardening`) |
 
 ## Accepted (no change)
 - **An APK can always be decoded.** Hermes ships bytecode, not source, and R8 renames native code, but a determined person can still read both. So the APK must hold no secrets, and it doesn't: LLM keys are typed by the user and kept in SecureStore (Android Keystore).
