@@ -16,12 +16,12 @@ export function QuickNotes({
   notes: QuickNote[];
   onSend: (note: QuickNote) => void;
 }) {
-  const last = useRef({ key: '', at: 0 });
+  const justSent = useRef<string | null>(null);
 
   function press(note: QuickNote) {
-    const now = Date.now();
-    if (last.current.key === note.key && now - last.current.at < DOUBLE_TAP_MS) return;
-    last.current = { key: note.key, at: now };
+    if (justSent.current === note.key) return;
+    justSent.current = note.key;
+    setTimeout(() => (justSent.current = null), DOUBLE_TAP_MS);
     onSend(note);
   }
 
