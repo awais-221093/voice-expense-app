@@ -20,7 +20,13 @@ import { Action, ReplyBubble } from '@/components/ReplyBubble';
 import { AppText, Chip } from '@/components/ui';
 import { entryToAsk } from '@/features/chat/amount';
 import { FREQUENT_DAYS, frequentNotes, type QuickNote } from '@/features/chat/frequent';
-import { askAmount, replyTo, totalsLine } from '@/features/chat/reply';
+import {
+  NOT_SAVED,
+  WAITING_FOR_SPACE,
+  askAmount,
+  replyTo,
+  totalsLine,
+} from '@/features/chat/reply';
 import { weekSummaries, type WeekSummary } from '@/features/chat/week';
 import { useCommandHistory } from '@/features/commands/hooks';
 import { createCommand } from '@/features/commands/repo';
@@ -34,6 +40,7 @@ import { addDue, skipDue } from '@/features/repeats/actions';
 import { dueNow } from '@/features/repeats/plan';
 import { useRepeats } from '@/features/repeats/useRepeats';
 import { useNoUsableKey, useSettings } from '@/features/settings/store';
+import { useStorage } from '@/features/storage/save';
 import { auth } from '@/lib/firebase';
 import { haptics } from '@/lib/haptics';
 import { useIsOnline } from '@/lib/network';
@@ -63,7 +70,9 @@ function Chat({ uid }: { uid: string }) {
 
   const [max, setMax] = useState(PAGE);
   const history = useCommandHistory(uid, max);
-  const commands = history.data;
+  const storage = useStorage();
+  const unsaved = storage.notes.filter((n) => !history.data.some((cmd) => cmd.id === n.id));
+  const commands = [...unsaved, ...history.data];
   const oldest = commands.at(-1);
   const results = useEntriesSince(uid, oldest ? startOfDay(oldest.createdAt.toDate()) : null);
   const byCommand = groupByCommand(results.data);
@@ -75,6 +84,11 @@ function Chat({ uid }: { uid: string }) {
   const newestExpense = commands.find((cmd) =>
     byCommand.get(cmd.id)?.some((e) => !e.deleted && e.type === 'expense' && e.amount !== null),
   );
+  const replyFor = (cmd: Command) => {
+    if (unsaved.includes(cmd)) return NOT_SAVED;
+    if (storage.level === 'full' && cmd.status === 'pending') return WAITING_FOR_SPACE;
+    return replyTo(cmd, byCommand.get(cmd.id) ?? [], online, now);
+  };
   const loading = history.loading || (commands.length > 0 && results.loading);
 
   const rows: Row[] = commands.map((command) => ({
@@ -167,7 +181,7 @@ function Chat({ uid }: { uid: string }) {
   }, [type, draft, locked]);
 
   const sent = commands.find((cmd) => cmd.id === sentId);
-  const sentState = sent && replyTo(sent, byCommand.get(sent.id) ?? [], online, now).state;
+  const sentState = sent && replyFor(sent).state;
   useEffect(() => {
     if (sentState === 'saved') haptics.success();
     else if (sentState && sentState !== 'pending') haptics.warning();
@@ -242,7 +256,7 @@ function Chat({ uid }: { uid: string }) {
                     uid={uid}
                     command={item}
                     entries={entries}
-                    reply={replyTo(item, entries, online, now)}
+                    reply={replyFor(item)}
                     totals={
                       item === newestExpense && !recent.loading
                         ? totalsLine(recent.data, monthlyBudget, now)
