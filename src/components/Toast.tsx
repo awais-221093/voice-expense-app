@@ -1,24 +1,13 @@
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
 import { AppText } from '@/components/ui';
+import type { ToastData } from '@/lib/toast';
 import { useScreenReader } from '@/lib/useScreenReader';
 import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
 
-export interface ToastData {
-  /** Changes for every new toast so the timer restarts. */
-  key: string;
-  title: string;
-  lines?: string[];
-  tone?: 'success' | 'review' | 'info';
-  action?: { label: string; onPress: () => void };
-  durationMs?: number;
-  /** Shows a spinner next to the title (work still in progress). */
-  busy?: boolean;
-}
-
-/** Result card and Undo snackbar in one: auto-dismisses, never blocks (plan §6.2). */
+/** Message and Undo snackbar in one: auto-dismisses, never blocks. */
 export function Toast({ toast, onHide }: { toast: ToastData | null; onHide: () => void }) {
   const c = useTheme();
   const hide = useRef(onHide);
@@ -26,8 +15,7 @@ export function Toast({ toast, onHide }: { toast: ToastData | null; onHide: () =
     hide.current = onHide;
   });
 
-  // Toast objects may be rebuilt every render (derived result card), so the timer restarts
-  // only when the toast's identity or state (title) changes.
+  // The timer restarts only when the toast's identity or state (title) changes.
   const key = toast ? `${toast.key}:${toast.title}` : null;
   // With TalkBack, reaching the Undo button takes several swipes; 5 s is often too short.
   const screenReader = useScreenReader();
@@ -53,10 +41,7 @@ export function Toast({ toast, onHide }: { toast: ToastData | null; onHide: () =
       ]}
       accessibilityLiveRegion="polite">
       <View style={styles.body}>
-        <View style={styles.titleRow}>
-          {toast.busy && <ActivityIndicator size="small" color={c.textMuted} />}
-          <AppText variant="bodyStrong">{toast.title}</AppText>
-        </View>
+        <AppText variant="bodyStrong">{toast.title}</AppText>
         {toast.lines?.map((l, i) => (
           <AppText key={i} variant="small" muted numberOfLines={2}>
             {l}
@@ -93,7 +78,6 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   body: { flex: 1, gap: spacing.xs },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   action: {
     minHeight: MIN_TOUCH,
     minWidth: MIN_TOUCH,

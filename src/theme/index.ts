@@ -38,6 +38,8 @@ export const radius = { sm: 8, md: 12, lg: 20, pill: 999 } as const;
 export const MIN_TOUCH = 48;
 /** Bottom tab bar height above the safe-area inset (overlays sit above it). */
 export const TAB_BAR_HEIGHT = 68;
+/** Chat input bar height with one line of text (toasts on the chat sit above it). */
+export const CHAT_BAR_HEIGHT = 64;
 
 export const type = {
   hero: { fontSize: 40, fontWeight: '700' as const, letterSpacing: -0.5 },
