@@ -1,7 +1,9 @@
 // The app's reply to a note, derived from live data (nothing extra is stored in Firestore).
 import { describeReason, isSetupProblem, pendingLabel } from '@/features/commands/status';
 import type { Command } from '@/features/commands/types';
+import { expenseTotals } from '@/features/entries/insights';
 import type { Entry } from '@/features/entries/types';
+import { formatPKR } from '@/lib/money';
 
 export interface Reply {
   state: 'pending' | 'saved' | 'review' | 'failed';
@@ -43,4 +45,16 @@ export function replyTo(cmd: Command, entries: Entry[], online: boolean, now: Da
     detail: describeReason(cmd.statusReason),
     setupProblem: isSetupProblem(cmd.statusReason),
   };
+}
+
+/** Where the newest expense leaves you, e.g. "Today ₨ 850 · ₨ 4,200 left this month". */
+export function totalsLine(monthEntries: Entry[], budget: number | null, now: Date): string {
+  const { today, month } = expenseTotals(monthEntries, now);
+  const rest =
+    budget === null
+      ? `This month ${formatPKR(month)}`
+      : month <= budget
+        ? `${formatPKR(budget - month)} left this month`
+        : `${formatPKR(month - budget)} over budget this month`;
+  return `Today ${formatPKR(today)} · ${rest}`;
 }

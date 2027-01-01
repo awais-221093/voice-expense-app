@@ -1,7 +1,7 @@
 import { Timestamp, limit, orderBy, query, where } from '@react-native-firebase/firestore';
 
 import { paths } from '@/lib/firebase';
-import { addMonths, startOfDay, startOfMonth } from '@/lib/time';
+import { addMonths } from '@/lib/time';
 import { useCollection } from '@/lib/useCollection';
 
 import type { Entry } from './types';
@@ -72,19 +72,4 @@ export function useEntry(uid: string, id: string | null) {
   return useCollection<Entry>(`entry:${uid}:${id}`, () =>
     id ? query(paths.entries(uid), where('id', '==', id), limit(1)) : null,
   );
-}
-
-/** Totals count only `expense` entries (plan §6.1 DECISION). */
-export function expenseTotals(entries: Entry[], now = new Date()) {
-  const dayStart = startOfDay(now).getTime();
-  const monthStart = startOfMonth(now).getTime();
-  let today = 0;
-  let month = 0;
-  for (const e of entries) {
-    if (e.type !== 'expense' || e.amount === null) continue;
-    const t = e.spentAt.toMillis();
-    if (t >= monthStart) month += e.amount;
-    if (t >= dayStart) today += e.amount;
-  }
-  return { today, month };
 }

@@ -15,11 +15,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChatInput } from '@/components/ChatInput';
 import { ChatMessage, ReplyBubble } from '@/components/ChatMessage';
 import { AppText, Chip } from '@/components/ui';
-import { replyTo } from '@/features/chat/reply';
+import { replyTo, totalsLine } from '@/features/chat/reply';
 import { useCommandHistory } from '@/features/commands/hooks';
 import { createCommand } from '@/features/commands/repo';
 import type { Command } from '@/features/commands/types';
-import { useEntriesSince } from '@/features/entries/hooks';
+import { useEntriesSince, useMonthEntries } from '@/features/entries/hooks';
 import type { Entry } from '@/features/entries/types';
 import { useAppLock } from '@/features/lock/appLock';
 import { useNoteRecorder, type Notice } from '@/features/recording/useNoteRecorder';
@@ -27,7 +27,7 @@ import { useNoUsableKey, useSettings } from '@/features/settings/store';
 import { auth } from '@/lib/firebase';
 import { haptics } from '@/lib/haptics';
 import { useIsOnline } from '@/lib/network';
-import { formatDayHeading, localISODate, startOfDay } from '@/lib/time';
+import { formatDayHeading, localISODate, startOfDay, startOfMonth } from '@/lib/time';
 import { useNow } from '@/lib/useNow';
 import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
 
@@ -52,6 +52,12 @@ function Chat({ uid }: { uid: string }) {
   const oldest = commands.at(-1);
   const results = useEntriesSince(uid, oldest ? startOfDay(oldest.createdAt.toDate()) : null);
   const byCommand = groupByCommand(results.data);
+  const monthlyBudget = useSettings((s) => s.settings.monthlyBudget);
+  const month = useMonthEntries(uid, startOfMonth(now));
+  // Older replies stay short: their totals would be out of date.
+  const newestExpense = commands.find((cmd) =>
+    byCommand.get(cmd.id)?.some((e) => !e.deleted && e.type === 'expense' && e.amount !== null),
+  );
   const loading = history.loading || (commands.length > 0 && results.loading);
 
   const [text, setText] = useState('');
@@ -174,6 +180,11 @@ function Chat({ uid }: { uid: string }) {
                     command={item}
                     entries={entries}
                     reply={replyTo(item, entries, online, now)}
+                    totals={
+                      item === newestExpense && !month.loading
+                        ? totalsLine(month.data, monthlyBudget, now)
+                        : undefined
+                    }
                     announce={item.id === sentId}
                   />
                 </View>

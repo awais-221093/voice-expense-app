@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { replyTo } from '@/features/chat/reply';
+import { replyTo, totalsLine } from '@/features/chat/reply';
 
 import { NOW, makeCommand, makeEntry, ts } from './helpers';
 
@@ -46,4 +46,18 @@ test('failures give a reason and where to fix it', () => {
   assert.equal(reply.setupProblem, true);
   const nothing = makeCommand({ status: 'needs_review', statusReason: 'no entries found' });
   assert.equal(replyTo(nothing, [], true, NOW).setupProblem, false);
+});
+
+test('totals under the newest expense', () => {
+  const entries = [
+    makeEntry({ amount: 350 }),
+    makeEntry({ amount: 500 }),
+    makeEntry({ amount: null }),
+    makeEntry({ type: 'loan', amount: 9000 }),
+  ];
+  assert.equal(totalsLine(entries, null, NOW), 'Today ₨ 850 · This month ₨ 850');
+  assert.equal(totalsLine(entries, 5050, NOW), 'Today ₨ 850 · ₨ 4,200 left this month');
+  assert.equal(totalsLine(entries, 800, NOW), 'Today ₨ 850 · ₨ 50 over budget this month');
+  const earlier = makeEntry({ amount: 100, spentAt: ts(new Date(2027, 0, 10)) });
+  assert.match(totalsLine([earlier], null, new Date(2027, 0, 12)), /^Today ₨ 0 · This month ₨ 100/);
 });

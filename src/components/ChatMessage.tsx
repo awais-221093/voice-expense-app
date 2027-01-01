@@ -21,12 +21,15 @@ export function ChatMessage({
   command,
   entries,
   reply,
+  totals,
   announce,
 }: {
   uid: string;
   command: Command;
   entries: Entry[];
   reply: Reply;
+  /** Today and this month so far; only on the newest expense, where it is still true. */
+  totals?: string;
   /** The note just sent: TalkBack reads its reply as it changes. */
   announce: boolean;
 }) {
@@ -77,6 +80,11 @@ export function ChatMessage({
               <EntryLine entry={e} />
             </Pressable>
           ),
+        )}
+        {totals && (
+          <AppText variant="small" muted>
+            {totals}
+          </AppText>
         )}
         {failed && (
           <View style={styles.actions}>
