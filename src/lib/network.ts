@@ -1,14 +1,15 @@
-import NetInfo, { useNetInfo } from '@react-native-community/netinfo';
+import NetInfo, { useNetInfo, type NetInfoState } from '@react-native-community/netinfo';
 
-/** `isConnected` is null while unknown; treat unknown as online so we never block on it. */
-export function useIsOnline(): boolean {
-  return useNetInfo().isConnected !== false;
-}
+/**
+ * Both flags are null while unknown; treat unknown as online so we never block on it.
+ * One rule for the UI and the queue: Wi-Fi without internet counts as offline in both.
+ */
+const online = (s: Pick<NetInfoState, 'isConnected' | 'isInternetReachable'>) =>
+  s.isConnected !== false && s.isInternetReachable !== false;
 
-export async function isOnline(): Promise<boolean> {
-  const state = await NetInfo.fetch();
-  return state.isConnected !== false && state.isInternetReachable !== false;
-}
+export const useIsOnline = (): boolean => online(useNetInfo());
+
+export const isOnline = async (): Promise<boolean> => online(await NetInfo.fetch());
 
 export const onNetworkChange = (fn: (online: boolean) => void) =>
-  NetInfo.addEventListener((s) => fn(s.isConnected !== false));
+  NetInfo.addEventListener((s) => fn(online(s)));
