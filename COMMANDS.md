@@ -182,7 +182,9 @@ The APK is `android\app\build\outputs\apk\release\app-release.apk`. Instead of `
 to the phone and open it (allow "Install unknown apps" for your file manager). It replaces the dev build
 when both use the same key; with your own keystore (§10), uninstall the other build first.
 
-## 10. Release keystore (once, recommended)
+## 10. Release keystore (only before sharing or publishing the app)
+
+Not needed for now: the app is only for the user's own phone.
 
 Without it, release APKs use React Native's public debug key, and anyone could make a modified APK that
 installs over yours. Run this once (it asks for a password; use the same one for store and key):

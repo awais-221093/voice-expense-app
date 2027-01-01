@@ -53,7 +53,7 @@ Owner: **A** = agent (code), **U** = user (installs, console, phone).
 
 ## Audit 2 (user request 2027-01-01)
 - [x] A  D1–D6 and S1–S6 fixed (#199–#205)
-- [ ] U  Create the release keystore (COMMANDS §10)
+- Deferred (user, 2027-01-01): release keystore (COMMANDS §10) and other store work, until the app is published or shared
 - [ ] U  Build the APK and check it on the phone (ISSUES #30)
 
 ## Phase 5 — Polish
