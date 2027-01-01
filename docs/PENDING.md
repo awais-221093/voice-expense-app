@@ -7,7 +7,6 @@ This file must always exist, even when the queue is empty.
 
 | # | Task | Plan | Branch | Status |
 |---|---|---|---|---|
-| 9 | Repeating entries with a due card | [plan](plans/CHAT_FEATURES_PLAN.md) | `feat/repeating-entries` | planned |
 | 10 | Committee tracker | [plan](plans/CHAT_FEATURES_PLAN.md) | `feat/committee-tracker` | planned |
 | 11 | Export to CSV (Excel) | [plan](plans/CHAT_FEATURES_PLAN.md) | `feat/export-csv` | planned |
 

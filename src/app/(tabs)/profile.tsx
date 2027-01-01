@@ -17,6 +17,7 @@ import { AppText, Button, Chip, Segmented } from '@/components/ui';
 import type { ProviderId } from '@/features/llm/types';
 import { setAppLockEnabled, useAppLock } from '@/features/lock/appLock';
 import { ensurePermission, useReminderPrefs } from '@/features/reminder/notifications';
+import { activeRepeats } from '@/features/repeats/plan';
 import { useSettings } from '@/features/settings/store';
 import { setThemeMode, useThemeMode } from '@/features/settings/themeMode';
 import { installedLocales, matchLocale } from '@/features/speech/readiness';
@@ -51,6 +52,7 @@ const PROVIDER_LABEL: Record<ProviderId, string> = {
 export default function ProfileScreen() {
   const c = useTheme();
   const { settings, keys, update } = useSettings();
+  const repeats = activeRepeats(settings.recurring);
   const keysConfigured = Object.values(keys).filter(Boolean).length;
   const [installed, setInstalled] = useState<string[] | null>(null);
   const themeMode = useThemeMode((s) => s.mode);
@@ -110,6 +112,20 @@ export default function ProfileScreen() {
                 <AppText muted>No limits set</AppText>
               )}
             </View>
+            <MaterialCommunityIcons name="chevron-right" size={24} color={c.textMuted} />
+          </Pressable>
+        </Section>
+
+        <Section title="Repeating entries">
+          <Pressable
+            onPress={() => router.navigate('/repeats')}
+            accessibilityRole="button"
+            accessibilityHint="Opens the repeating entries"
+            style={[styles.limitsRow, { backgroundColor: c.surface }]}>
+            <AppText muted style={styles.flex}>
+              {repeats.map((r) => r.fields.description ?? r.fields.type).join(' · ') ||
+                'Rent, internet, school fees… none yet'}
+            </AppText>
             <MaterialCommunityIcons name="chevron-right" size={24} color={c.textMuted} />
           </Pressable>
         </Section>

@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChatInput } from '@/components/ChatInput';
 import { ChatMessage } from '@/components/ChatMessage';
 import { QuickNotes } from '@/components/QuickNotes';
+import { RepeatCard } from '@/components/RepeatCard';
 import { Action, ReplyBubble } from '@/components/ReplyBubble';
 import { AppText, Chip } from '@/components/ui';
 import { entryToAsk } from '@/features/chat/amount';
@@ -29,6 +30,8 @@ import { useEntriesFrom, useEntriesSince } from '@/features/entries/hooks';
 import type { Entry } from '@/features/entries/types';
 import { useAppLock } from '@/features/lock/appLock';
 import { useNoteRecorder, type Notice } from '@/features/recording/useNoteRecorder';
+import { addDue, skipDue } from '@/features/repeats/actions';
+import { activeRepeats, dueNow } from '@/features/repeats/plan';
 import { useNoUsableKey, useSettings } from '@/features/settings/store';
 import { auth } from '@/lib/firebase';
 import { haptics } from '@/lib/haptics';
@@ -122,6 +125,9 @@ function Chat({ uid }: { uid: string }) {
     setText('');
     send(note, typedMeta);
   }
+
+  const recurring = useSettings((s) => s.settings.recurring);
+  const due = dueNow(activeRepeats(recurring), now);
 
   function sendQuick({ label, preset }: QuickNote) {
     send(label, typedMeta, { preset });
@@ -272,9 +278,26 @@ function Chat({ uid }: { uid: string }) {
           </View>
         )}
 
-        {!text && !target && phase === 'idle' && (
-          <QuickNotes notes={frequentNotes(recent.data)} onSend={sendQuick} />
-        )}
+        {/* One thing at a time above the text box: a question, then what is due, then the buttons. */}
+        {!text &&
+          !target &&
+          phase === 'idle' &&
+          (due ? (
+            <RepeatCard
+              due={due}
+              now={now}
+              onAdd={() => setSentId(addDue(uid, due))}
+              onChange={() =>
+                router.push({
+                  pathname: '/entry',
+                  params: { repeatId: due.repeat.id, day: due.day },
+                })
+              }
+              onSkip={() => skipDue(due)}
+            />
+          ) : (
+            <QuickNotes notes={frequentNotes(recent.data)} onSend={sendQuick} />
+          ))}
         <ChatInput
           ref={input}
           text={text}

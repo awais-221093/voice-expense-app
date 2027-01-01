@@ -15,6 +15,7 @@ export const MAX_ATTEMPTS = 5;
 export interface EntryDraft extends ParsedEntry {
   needsReview: boolean;
   reviewReason: string | null;
+  recurringId?: string | null;
 }
 
 export interface CommandPlan {

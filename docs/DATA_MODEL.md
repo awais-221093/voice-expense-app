@@ -25,7 +25,7 @@ users/{uid}/entries/{entryId}
 | syncedAt | Timestamp \| null | serverTimestamp, audit only |
 | updatedAt | Timestamp | |
 | dismissedAt | Timestamp \| null | written as null on create; set when the user hides a failed / entry-less row (DECISIONS #7, #15) |
-| preset | object \| null (optional) | a one-tap note: the entry's fields without `spentAt`, saved without the AI (added 2027-01-01) |
+| preset | object \| null (optional) | a one-tap note: the entry's fields without `spentAt`, plus optional `date` ("YYYY-MM-DD") and `recurringId`, saved without the AI (added 2027-01-01) |
 | replyTo | string \| null (optional) | entry id whose missing amount this message answers (added 2027-01-01) |
 | reply | object \| null (optional) | what the message did when it added no entry (added 2027-01-01). `{kind: 'edit', entryId, before, after}`: it changed an entry; `before` / `after` hold the same fields, for Undo. `{kind: 'answer', title, detail, lines, filter}`: the answer to a question as it was when asked; `filter` = which entries it counted. `{kind: 'choose', options: [{entryId, after}]}`: several entries fit the correction; the one the user taps turns it into an `edit`. `{kind: 'help'}`: a request that wasn't understood. Such commands have `entryIds: []` and `dismissedAt` set |
 | meta | `{sttEngine, locale, recordingMode, appVersion}` | `sttEngine`: `on-device` \| `online` \| `typed`; `recordingMode`: `hold` \| `tap` \| `typed` (typed = keyboard note, added 2026-11-21) |
@@ -35,6 +35,7 @@ users/{uid}/entries/{entryId}
 |---|---|---|
 | id | string | `${commandId}_${index}`; manual fix: `${commandId}_m${ms}` |
 | commandId | string \| null | **immutable** |
+| recurringId | string (optional) | the repeating entry it came from: a key of `settings/app.recurring` (added 2027-01-01) |
 | type | `expense \| savings \| loan \| committee \| other` | |
 | direction | `inflow \| outflow` | `expense` ⇒ `outflow` |
 | amount | number > 0 \| null | |
@@ -54,6 +55,8 @@ users/{uid}/entries/{entryId}
 
 ## settings/app
 `knownSources, categories, llmProvider, llmModels {groq, openrouter}, fallbackEnabled, sttLocale, allowOnlineSttFallback, recordingMode, silenceTimeoutSec, monthlyBudget` (`monthlyBudget`: PKR number or `null`, added 2026-11-21). API keys are never stored here.
+
+`recurring` (map by id, added 2027-01-01): `{id, fields, every: 'week' | 'month', start, handledUntil, active}`. `fields` = an entry without `spentAt`; `start` = first due day; `handledUntil` = last due day added or skipped; stopped ones keep `active: false`. The command added for a due day has the id `{recurringId}_{day}`, so it can't be added twice. Write one item at a time (`recurring.{id}`).
 
 ## Rules for any writer (app or dashboard)
 - Never change `transcript`, `createdAt`, `commandId`, `original`; never edit/remove `llmAttempts` items.

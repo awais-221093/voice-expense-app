@@ -26,6 +26,10 @@ export function startOfMonth(d = new Date()): Date {
   return new Date(d.getFullYear(), d.getMonth(), 1);
 }
 
+/** For days that come from a link or the database: anything else would be an invalid date. */
+export const isISODate = (s: string | undefined): s is string =>
+  !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+
 /** "YYYY-MM-DD" → the start of that local day. */
 export function parseISODate(iso: string): Date {
   const [y, m, d] = iso.split('-').map(Number);

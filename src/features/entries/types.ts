@@ -19,6 +19,8 @@ export interface EntryFields {
 export interface Entry extends EntryFields {
   id: string;
   commandId: string | null;
+  /** The repeating entry it came from (settings/app → recurring). */
+  recurringId?: string | null;
   currency: 'PKR';
   needsReview: boolean;
   reviewReason: string | null;
