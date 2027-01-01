@@ -90,3 +90,4 @@ Owner: **A** = agent (code), **U** = user (installs, console, phone).
 
 ## Ten chat features (2027-01-01, docs/plans/CHAT_FEATURES_PLAN.md)
 - [x] A  Step 1: Groundwork: one place decides what a note means (`commands/resolve.ts`), one shared AI runner (`llm/ask.ts`), and unit tests (`npm test`) (`feat/note-pipeline`)
+- [x] A  Step 2: Totals under the newest expense reply: "Today ₨ 850 · ₨ 4,200 left this month" (`feat/useful-replies`)
