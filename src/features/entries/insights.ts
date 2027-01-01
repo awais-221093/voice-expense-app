@@ -43,7 +43,8 @@ export function monthInsights(entries: Entry[], monthStart: Date, now = new Date
   for (const e of entries) {
     if (e.needsReview || e.amount === null) needsReview++;
     if (e.amount === null) continue;
-    byType[e.type][e.direction] += e.amount;
+    // A type this version doesn't know must not crash the screen.
+    (byType[e.type] ?? byType.other)[e.direction] += e.amount;
     total[e.direction] += e.amount;
     if (e.type === 'expense') {
       spent += e.amount;

@@ -36,7 +36,8 @@ export function createSalaryEntry(uid: string, amount: number, monthDate: Date) 
   setDoc(ref, {
     id: ref.id,
     commandId: null,
-    type: 'income',
+    // Not `income`: that isn't a type in the data model, so the rules would reject the write.
+    type: 'other',
     direction: 'inflow',
     amount,
     description: 'Monthly salary',
