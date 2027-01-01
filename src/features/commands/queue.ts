@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
 
+import { getEntry } from '@/features/entries/repo';
 import type { ProviderConfig } from '@/features/llm/ask';
 import { PROVIDER_IDS, type ProviderId } from '@/features/llm/types';
 import { getSettingsSnapshot, useSettings } from '@/features/settings/store';
@@ -11,7 +12,7 @@ import { isOnline, onNetworkChange } from '@/lib/network';
 import { deviceTimeZone } from '@/lib/time';
 
 import { commitProcessingResult, requeueCommand } from './repo';
-import { resolveNote } from './resolve';
+import { isLocal, resolveLocally, resolveNote } from './resolve';
 import type { Command } from './types';
 
 /** Minimum gap between consecutive LLM calls to stay under provider rate limits. */
@@ -38,6 +39,7 @@ async function processCommand(uid: string, cmd: Command) {
     categories: settings.categories,
     timeZone: deviceTimeZone(),
     providers,
+    target: cmd.replyTo ? await getEntry(uid, cmd.replyTo) : null,
   });
   log.info(
     `command ${cmd.id} → ${plan.status}`,
@@ -75,7 +77,25 @@ export function useProcessingQueue(uid: string, open: Command[]) {
     if (next) timer.current = setTimeout(() => runRef.current(), Math.max(1000, next - Date.now()));
   };
 
+  /** Messages the phone handles alone: at once, offline too, and never behind a slow AI call. */
+  const runLocal = () =>
+    openRef.current
+      .filter((c) => c.status === 'pending' && c.entryIds.length === 0 && isLocal(c))
+      .filter((c) => handled.current.get(c.id) !== c.updatedAt.toMillis())
+      .forEach(async (cmd) => {
+        handled.current.set(cmd.id, cmd.updatedAt.toMillis());
+        try {
+          const plan = resolveLocally(cmd, cmd.replyTo ? await getEntry(uid, cmd.replyTo) : null);
+          if (plan) commitProcessingResult(uid, cmd, [], plan);
+        } catch (e) {
+          log.error(`local ${cmd.id}`, e);
+          // Not on this phone and no internet: try again on the next trigger.
+          handled.current.delete(cmd.id);
+        }
+      });
+
   const run = async () => {
+    runLocal();
     if (running.current) {
       rerun.current = true;
       return;
@@ -86,7 +106,7 @@ export function useProcessingQueue(uid: string, open: Command[]) {
       if (!(await isOnline())) return;
       const now = Date.now();
       const due = openRef.current
-        .filter((c) => c.status === 'pending' && c.entryIds.length === 0)
+        .filter((c) => c.status === 'pending' && c.entryIds.length === 0 && !isLocal(c))
         .filter((c) => !c.nextRetryAt || c.nextRetryAt.toMillis() <= now)
         .filter((c) => handled.current.get(c.id) !== c.updatedAt.toMillis())
         .sort((a, b) => a.createdAt.toMillis() - b.createdAt.toMillis());

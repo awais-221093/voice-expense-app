@@ -25,6 +25,8 @@ users/{uid}/entries/{entryId}
 | syncedAt | Timestamp \| null | serverTimestamp, audit only |
 | updatedAt | Timestamp | |
 | dismissedAt | Timestamp \| null | written as null on create; set when the user hides a failed / entry-less row (DECISIONS #7, #15) |
+| replyTo | string \| null (optional) | entry id whose missing amount this message answers (added 2027-01-01) |
+| reply | object \| null (optional) | what the message did when it added no entry (added 2027-01-01). `{kind: 'edit', entryId, before, after}`: it changed an entry; `before` / `after` hold the same fields, for Undo. Such commands have `entryIds: []` and `dismissedAt` set |
 | meta | `{sttEngine, locale, recordingMode, appVersion}` | `sttEngine`: `on-device` \| `online` \| `typed`; `recordingMode`: `hold` \| `tap` \| `typed` (typed = keyboard note, added 2026-11-21) |
 
 ## entries/{entryId}

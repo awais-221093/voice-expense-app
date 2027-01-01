@@ -6,8 +6,10 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Chip } from '@/components/ui';
 import type { Reply } from '@/features/chat/reply';
 import { requeueCommand } from '@/features/commands/repo';
-import type { Command } from '@/features/commands/types';
+import type { Command, EditReply } from '@/features/commands/types';
 import { describeEntry } from '@/features/entries/actions';
+import { useEntry } from '@/features/entries/hooks';
+import { matchesPatch } from '@/features/entries/patch';
 import { patchEntry, setEntriesDeleted } from '@/features/entries/repo';
 import type { Entry } from '@/features/entries/types';
 import { useSettings } from '@/features/settings/store';
@@ -23,6 +25,7 @@ export function ChatMessage({
   entries,
   reply,
   totals,
+  onAddAmount,
   announce,
 }: {
   uid: string;
@@ -31,6 +34,8 @@ export function ChatMessage({
   reply: Reply;
   /** Today and this month so far; only on the newest expense, where it is still true. */
   totals?: string;
+  /** Answer the reply's "How much?"; not set while the input is already asking it. */
+  onAddAmount?: () => void;
   /** The note just sent: TalkBack reads its reply as it changes. */
   announce: boolean;
 }) {
@@ -73,6 +78,10 @@ export function ChatMessage({
             <EntryLine key={e.id} uid={uid} entry={e} />
           ),
         )}
+        {command.reply && <EditedEntry uid={uid} edit={command.reply} />}
+        {reply.state === 'ask' && onAddAmount && (
+          <Action title="Add amount" onPress={onAddAmount} />
+        )}
         {totals && (
           <AppText variant="small" muted>
             {totals}
@@ -109,6 +118,7 @@ export function ReplyBubble({
   const { icon, color } = {
     pending: { icon: 'clock-outline' as const, color: c.textMuted },
     saved: { icon: 'check-circle' as const, color: c.inflow },
+    ask: { icon: 'help-circle' as const, color: c.review },
     review: { icon: 'alert-circle' as const, color: c.review },
     failed: { icon: 'close-circle' as const, color: c.danger },
   }[reply.state];
@@ -147,6 +157,26 @@ export function ReplyBubble({
       )}
       {children}
     </Pressable>
+  );
+}
+
+/** The entry a message changed, as it is now, with Undo while that change is still in place. */
+function EditedEntry({ uid, edit }: { uid: string; edit: EditReply }) {
+  const [entry] = useEntry(uid, edit.entryId).data;
+  if (!entry) return null;
+  return (
+    <>
+      <EntryLine uid={uid} entry={entry} />
+      {matchesPatch(entry, edit.after) ? (
+        <Action title="Undo" onPress={() => patchEntry(uid, entry.id, edit.before)} />
+      ) : (
+        matchesPatch(entry, edit.before) && (
+          <AppText variant="small" muted>
+            Undone
+          </AppText>
+        )
+      )}
+    </>
   );
 }
 

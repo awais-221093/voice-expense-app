@@ -10,6 +10,7 @@ import {
   writeBatch,
 } from '@react-native-firebase/firestore';
 
+import { editFields } from '@/features/entries/repo';
 import type { EntryFields } from '@/features/entries/types';
 import type { AttemptRecord } from '@/features/llm/types';
 import { appVersion } from '@/lib/appInfo';
@@ -24,6 +25,7 @@ export function createCommand(
   uid: string,
   transcript: string,
   meta: Omit<Command['meta'], 'appVersion'>,
+  extra: Pick<Command, 'replyTo'> = {},
 ): string {
   const ref = doc(paths.commands(uid));
   const now = Timestamp.now();
@@ -41,6 +43,7 @@ export function createCommand(
     updatedAt: now,
     dismissedAt: null,
     meta: { ...meta, appVersion },
+    ...extra,
   };
   setDoc(ref, data).catch(logOnFail('create command'));
   return ref.id;
@@ -89,6 +92,9 @@ export function commitProcessingResult(
     });
   });
 
+  const { reply } = plan;
+  if (reply) batch.update(paths.entry(uid, reply.entryId), editFields(reply.after, now));
+
   batch.update(paths.command(uid, cmd.id), {
     llmAttempts: [
       ...cmd.llmAttempts,
@@ -99,6 +105,8 @@ export function commitProcessingResult(
     attemptCount: plan.attemptCount,
     nextRetryAt: plan.nextRetryAt ? Timestamp.fromMillis(plan.nextRetryAt) : null,
     entryIds,
+    // Done without an entry of its own, so it must not wait under "Needs attention".
+    ...(reply && { reply, dismissedAt: now }),
     updatedAt: now,
   });
 

@@ -6,7 +6,7 @@ Newest first. Each entry: what changed, which branch, how to verify.
 
 Plan: `docs/plans/CHAT_FEATURES_PLAN.md`. One PR per step. Checked with unit tests, typecheck, lint and the Android bundle; **not run on a device** (ISSUES #32).
 
-1. **`feat/note-pipeline`**: Groundwork: one place decides what a note means (`commands/resolve.ts`), one shared AI runner (`llm/ask.ts`), and unit tests (`npm test`). Notes behave as before2. **`feat/useful-replies`**: Totals under the newest expense reply: "Today ₨ 850 · ₨ 4,200 left this month". Live, so an edit or delete updates it; without a budget it shows the month so far3. **`feat/quick-category`**: The category is a chip on each expense line in the chat: tap it to change it in place. A "please check" flag stays until the flagged part itself is fixed
+1. **`feat/note-pipeline`**: Groundwork: one place decides what a note means (`commands/resolve.ts`), one shared AI runner (`llm/ask.ts`), and unit tests (`npm test`). Notes behave as before2. **`feat/useful-replies`**: Totals under the newest expense reply: "Today ₨ 850 · ₨ 4,200 left this month". Live, so an edit or delete updates it; without a budget it shows the month so far3. **`feat/quick-category`**: The category is a chip on each expense line in the chat: tap it to change it in place. A "please check" flag stays until the flagged part itself is fixed4. **`feat/ask-missing-amount`**: When an amount is missing the reply asks "How much for medicine?" and the next message answers it. "300", "3k", "Rs 300", "1.5 lakh" or "۳۰۰" are read on the phone, also offline; other wording goes through the AI. ✕ skips it, "Add amount" brings it back, and the answer can be undone
 <!-- steps -->
 
 ## 2027-01-01 — Audit 2: bugs and APK security

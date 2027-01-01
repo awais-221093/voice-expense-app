@@ -6,7 +6,7 @@ import {
   type ProviderId,
 } from '@/features/llm/types';
 
-import type { CommandStatus } from './types';
+import type { CommandStatus, StoredReply } from './types';
 
 /** Wait after the 1st, 2nd, 3rd, 4th transient failure. The 5th failure gives up. */
 export const BACKOFF_MS = [30_000, 120_000, 600_000, 3_600_000];
@@ -24,6 +24,8 @@ export interface CommandPlan {
   /** epoch ms, or null when no automatic retry is planned. */
   nextRetryAt: number | null;
   entries: EntryDraft[];
+  /** Set when the message did something other than add entries. */
+  reply?: StoredReply;
 }
 
 export function planCommandResult(

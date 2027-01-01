@@ -1,5 +1,6 @@
 import type { Timestamp } from '@react-native-firebase/firestore';
 
+import type { EntryPatch } from '@/features/entries/types';
 import type { ProviderId, TokenUsage } from '@/features/llm/types';
 
 export type CommandStatus = 'pending' | 'ok' | 'needs_review' | 'failed';
@@ -13,6 +14,17 @@ export interface LlmAttempt {
   /** Missing on attempts written before 2026-11-21. */
   usage?: TokenUsage | null;
 }
+
+/** The message changed an entry. `before` and `after` hold the same fields, so it can be undone. */
+export interface EditReply {
+  kind: 'edit';
+  entryId: string;
+  before: EntryPatch;
+  after: EntryPatch;
+}
+
+/** A reply that can't be worked out later from the entries. */
+export type StoredReply = EditReply;
 
 /** users/{uid}/commands/{id} — see docs/DATA_MODEL.md */
 export interface Command {
@@ -28,6 +40,9 @@ export interface Command {
   syncedAt: Timestamp | null;
   updatedAt: Timestamp;
   dismissedAt: Timestamp | null;
+  /** The entry whose missing amount this message was sent to answer. */
+  replyTo?: string | null;
+  reply?: StoredReply | null;
   meta: {
     /** 'typed' = entered with the keyboard instead of speech (IDEAS I2). */
     sttEngine: 'on-device' | 'online' | 'typed';

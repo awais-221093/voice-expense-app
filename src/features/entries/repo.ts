@@ -1,9 +1,24 @@
-import { Timestamp, doc, setDoc, updateDoc, writeBatch } from '@react-native-firebase/firestore';
+import {
+  Timestamp,
+  doc,
+  getDoc,
+  getDocFromCache,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from '@react-native-firebase/firestore';
 
 import { logOnFail } from '@/lib/debugLog';
 import { db, paths } from '@/lib/firebase';
 
 import type { Entry, EntryFields, EntryPatch } from './types';
+
+/** One entry, from the phone's cache when it is there (instant, and works offline). */
+export async function getEntry(uid: string, id: string): Promise<Entry | null> {
+  const ref = paths.entry(uid, id);
+  const snap = await getDocFromCache(ref).catch(() => getDoc(ref));
+  return (snap.data() as Entry | undefined) ?? null;
+}
 
 /** User edit: only current fields change; `original` is never touched (rules enforce it too). */
 export function updateEntry(uid: string, id: string, fields: EntryFields) {
