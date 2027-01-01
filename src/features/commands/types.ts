@@ -1,6 +1,6 @@
 import type { Timestamp } from '@react-native-firebase/firestore';
 
-import type { EntryPatch } from '@/features/entries/types';
+import type { EntryFields, EntryPatch } from '@/features/entries/types';
 import type { ProviderId, TokenUsage } from '@/features/llm/types';
 
 export type CommandStatus = 'pending' | 'ok' | 'needs_review' | 'failed';
@@ -14,6 +14,9 @@ export interface LlmAttempt {
   /** Missing on attempts written before 2026-11-21. */
   usage?: TokenUsage | null;
 }
+
+/** A ready-made entry, dated when the message is sent. */
+export type Preset = Omit<EntryFields, 'spentAt'>;
 
 /** The message changed an entry. `before` and `after` hold the same fields, so it can be undone. */
 export interface EditReply {
@@ -40,6 +43,8 @@ export interface Command {
   syncedAt: Timestamp | null;
   updatedAt: Timestamp;
   dismissedAt: Timestamp | null;
+  /** A one-tap note: saved as it is, without the AI. */
+  preset?: Preset | null;
   /** The entry whose missing amount this message was sent to answer. */
   replyTo?: string | null;
   reply?: StoredReply | null;

@@ -7,7 +7,7 @@ import type { AttemptRecord } from '@/features/llm/types';
 import { localISOWithOffset } from '@/lib/time';
 
 import { planCommandResult, type CommandPlan } from './status';
-import type { Command } from './types';
+import type { Command, Preset } from './types';
 
 export interface ResolveContext {
   knownSources: string[];
@@ -19,13 +19,15 @@ export interface ResolveContext {
   fetchImpl?: typeof fetch;
 }
 
-type NoteText = Pick<Command, 'transcript' | 'createdAt' | 'attemptCount' | 'replyTo'>;
+type NoteText = Pick<Command, 'transcript' | 'createdAt' | 'attemptCount' | 'replyTo' | 'preset'>;
 
 /** True when the phone can handle the message alone, so it also works offline. */
-export const isLocal = (cmd: NoteText) => !!cmd.replyTo && parseAmount(cmd.transcript) !== null;
+export const isLocal = (cmd: NoteText) =>
+  !!cmd.preset || (!!cmd.replyTo && parseAmount(cmd.transcript) !== null);
 
 /** The result without the AI, or null when the AI is needed. */
 export function resolveLocally(cmd: NoteText, target: Entry | null): CommandPlan | null {
+  if (cmd.preset) return presetPlan(cmd, cmd.preset);
   const amount = cmd.replyTo ? parseAmount(cmd.transcript) : null;
   if (amount === null) return null;
   if (target && !target.deleted) return amountPlan(cmd, target, amount);
@@ -42,6 +44,21 @@ const done = (cmd: NoteText): CommandPlan => ({
   attemptCount: cmd.attemptCount,
   nextRetryAt: null,
   entries: [],
+});
+
+const presetPlan = (cmd: NoteText, preset: Preset): CommandPlan => ({
+  ...done(cmd),
+  entries: [
+    {
+      ...preset,
+      person: preset.person ?? null,
+      spentAt: null,
+      confidence: null,
+      issues: [],
+      needsReview: false,
+      reviewReason: null,
+    },
+  ],
 });
 
 const amountPlan = (cmd: NoteText, target: Entry, amount: number): CommandPlan => ({
