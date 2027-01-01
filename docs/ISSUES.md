@@ -32,11 +32,12 @@ Status: **open** · **blocked (user)** · **verify (device)** · **closed**. Clo
 | 31 | open (user) | Salaries confirmed before 2027-01-01 were rejected by the rules (audit D1), so they are missing from Activity. | Send e.g. "got 50000 salary for december" in Chat for the missing months. |
 | 32 | verify (device) | Ten chat features (2027-01-01) are covered by unit tests only; nothing has run on a phone, and the question / edit prompts haven't been checked against a real AI (no key in `.env`). | Add `GROQ_API_KEY` to `.env` and run `npm run eval`; follow each PR's Verify step on the phone. |
 | 33 | verify (device) | Removing a category's spending limit came back a moment later: the save merged into the stored limits instead of replacing them. Fixed 2027-01-01. | Profile → Spending limits: remove one, leave the screen, come back. |
-| 34 | open (low) | `src/lib/debugLogFile.ts` calls `file.write()` without waiting. It returns a promise in SDK 58, so a failed write (full storage) is not caught by the `try`. Only the saved debug log is affected. | Use `writeSync`. |
+| 35 | verify (device) | Full phone (2027-01-01): the warning, notes waiting in memory, and saving them afterwards are covered by unit tests only. Data arriving from the server is still written by Firestore itself, so a phone with no space left at all may still have problems. | Fill the phone until less than 200 MB, then less than 20 MB, is free. |
 
 ## Closed
 | # | Issue | Resolution |
 |---|---|---|
+| 34 | A failed write of the debug log on a full phone was not caught | 2027-01-01: the log is written only when there is space, otherwise it stays in memory. Notes and changes had a bigger problem (a full phone can crash Firestore) and now wait in memory too (DECISIONS #43). |
 | 1 | Code never typechecked/linted | 2026-11-13: packages installed; `npm run typecheck`, `npx expo lint`, `npx expo-doctor` (20/20) all pass. |
 | 2 | expo-speech-recognition SDK 58 support | Installed 58.0.1 via `npx expo install`. |
 | 11 | Releasing the mic before the first readiness check finished opened the setup screen | 2026-11-21: the mic re-checks readiness on press when the cache says not ready (AUDIT C2). |

@@ -15,6 +15,7 @@ import { startDebugLogPersistence } from '@/lib/debugLogFile';
 import { useReminderRuntime } from '@/features/reminder/useReminderRuntime';
 import { useRepeatRuntime } from '@/features/repeats/useRepeatRuntime';
 import { startSettingsSync } from '@/features/settings/store';
+import { watchStorage } from '@/features/storage/save';
 import { loadThemeMode, useThemeMode } from '@/features/settings/themeMode';
 
 SplashScreen.preventAutoHideAsync();
@@ -66,6 +67,7 @@ export default function RootLayout() {
 /** Background work while signed in, independent of which screen is open. Renders nothing. */
 function AppRuntime({ uid }: { uid: string }) {
   useEffect(() => startSettingsSync(uid), [uid]);
+  useEffect(watchStorage, []);
   const open = useOpenCommands(uid);
   useProcessingQueue(uid, open.data);
   useReminderRuntime(uid);

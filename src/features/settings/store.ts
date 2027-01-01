@@ -12,6 +12,7 @@ import {
 } from '@/features/llm/types';
 import type { Committee } from '@/features/committees/plan';
 import type { Repeat } from '@/features/repeats/plan';
+import { save } from '@/features/storage/save';
 import { logOnFail } from '@/lib/debugLog';
 import { paths } from '@/lib/firebase';
 
@@ -94,8 +95,8 @@ export const useSettings = create<SettingsState>()((set, get) => ({
     });
     // mergeFields replaces each named field as a whole. `merge: true` would merge inside maps, so a
     // removed category limit would come back.
-    setDoc(paths.settings(uid), patch, { mergeFields: Object.keys(patch) }).catch(
-      logOnFail('save settings'),
+    save('save settings', () =>
+      setDoc(paths.settings(uid), patch, { mergeFields: Object.keys(patch) }),
     );
   },
 
@@ -103,11 +104,13 @@ export const useSettings = create<SettingsState>()((set, get) => ({
     const { uid, settings } = get();
     if (!uid) return;
     set({ settings: { ...settings, [field]: { ...settings[field], [item.id]: item } } });
-    setDoc(
-      paths.settings(uid),
-      { [field]: { [item.id]: item } },
-      { mergeFields: [`${field}.${item.id}`] },
-    ).catch(logOnFail('save settings item'));
+    save('save settings item', () =>
+      setDoc(
+        paths.settings(uid),
+        { [field]: { [item.id]: item } },
+        { mergeFields: [`${field}.${item.id}`] },
+      ),
+    );
   },
 
   setKey: async (provider, key) => {
@@ -145,8 +148,8 @@ export function startSettingsSync(uid: string): () => void {
         // First run: write defaults so the dashboard sees the same lists. Only when the server
         // confirms the doc is missing — an empty offline cache must not overwrite real settings.
         if (snap?.metadata.fromCache) return;
-        setDoc(paths.settings(uid), DEFAULT_SETTINGS, { merge: true }).catch(
-          logOnFail('init settings'),
+        save('init settings', () =>
+          setDoc(paths.settings(uid), DEFAULT_SETTINGS, { merge: true }),
         );
         return;
       }

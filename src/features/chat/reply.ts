@@ -23,6 +23,18 @@ const HELP = [
   '“Make the last one 250”',
 ];
 
+/** A note that is only in memory (see features/storage). */
+export const NOT_SAVED: Reply = {
+  state: 'review',
+  title: 'Not saved yet: your phone is full',
+  detail: 'Free up space and keep the app open. It saves by itself.',
+};
+/** Saved, but the app waits with the rest: its result couldn't be saved. */
+export const WAITING_FOR_SPACE: Reply = {
+  state: 'pending',
+  title: 'Waiting for free space on your phone',
+};
+
 /** The question for an entry without an amount. */
 export const askAmount = (e: Entry) => `How much for ${e.description ?? 'it'}?`;
 
