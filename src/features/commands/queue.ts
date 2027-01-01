@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
 
+import { activeCommittees } from '@/features/committees/plan';
 import { findEntries, getEntry } from '@/features/entries/repo';
 import type { ProviderConfig } from '@/features/llm/ask';
 import { PROVIDER_IDS, type ProviderId } from '@/features/llm/types';
@@ -42,6 +43,7 @@ async function processCommand(uid: string, cmd: Command) {
     providers,
     monthlyBudget: settings.monthlyBudget,
     categoryLimits: settings.categoryLimits,
+    committees: activeCommittees(settings.committees),
     toTimestamp: (d) => Timestamp.fromDate(d),
     loadEntries: (what) => findEntries(uid, what),
     target: cmd.replyTo ? await getEntry(uid, cmd.replyTo) : null,

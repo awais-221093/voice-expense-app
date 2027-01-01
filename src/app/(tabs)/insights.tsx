@@ -15,7 +15,7 @@ import { DailyBars } from '@/components/DailyBars';
 import { MonthSwitcher } from '@/components/MonthSwitcher';
 import { assignColors, PieChart } from '@/components/PieChart';
 import { AppText } from '@/components/ui';
-import { useLoanEntries, useMonthEntries } from '@/features/entries/hooks';
+import { useTypeEntries, useMonthEntries } from '@/features/entries/hooks';
 import {
   dailySpending,
   loanBalances,
@@ -47,7 +47,7 @@ function Insights({ uid }: { uid: string }) {
   const catColors = assignColors(ins.byCategory.map((s) => s.label));
   const net = ins.total.inflow - ins.total.outflow;
 
-  const loans = useLoanEntries(uid);
+  const loans = useTypeEntries(uid, 'loan');
   const balances = loanBalances(loans.data);
 
   const prevStart = addMonths(month, -1);

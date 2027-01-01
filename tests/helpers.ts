@@ -93,5 +93,6 @@ export const CONTEXT: ResolveContext = {
   monthlyBudget: null,
   categoryLimits: {},
   toTimestamp: ts,
+  committees: [],
   loadEntries: async () => [],
 };

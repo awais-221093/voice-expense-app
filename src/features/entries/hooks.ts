@@ -58,11 +58,11 @@ export function useLatestEntry(uid: string | null) {
   );
 }
 
-/** Every non-deleted loan (all time), for per-person balances. Equality-only filters: no composite index. */
-export function useLoanEntries(uid: string | null) {
-  return useCollection<Entry>(`loans:${uid}`, () =>
+/** Every non-deleted entry of a type (all time), for balances. Equality-only filters: no composite index. */
+export function useTypeEntries(uid: string | null, type: 'loan' | 'committee') {
+  return useCollection<Entry>(`${type}:${uid}`, () =>
     uid
-      ? query(paths.entries(uid), where('deleted', '==', false), where('type', '==', 'loan'))
+      ? query(paths.entries(uid), where('deleted', '==', false), where('type', '==', type))
       : null,
   );
 }

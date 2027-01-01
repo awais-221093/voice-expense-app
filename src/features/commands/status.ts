@@ -16,6 +16,7 @@ export interface EntryDraft extends ParsedEntry {
   needsReview: boolean;
   reviewReason: string | null;
   recurringId?: string | null;
+  committeeId?: string | null;
 }
 
 export interface CommandPlan {

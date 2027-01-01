@@ -3,6 +3,7 @@ import type { Timestamp } from '@react-native-firebase/firestore';
 
 import { answerQuestion, entriesNeeded, looksLikeRequest } from '@/features/chat/answer';
 import { amountFromEntries, amountPatch, parseAmount } from '@/features/chat/amount';
+import { committeeFor, type Committee } from '@/features/committees/plan';
 import { EDIT_DAYS, planEdit } from '@/features/chat/edit';
 import type { Entry } from '@/features/entries/types';
 import { askAssistant, type AssistantResult } from '@/features/llm/assistant';
@@ -22,6 +23,8 @@ export interface ResolveContext {
   monthlyBudget: number | null;
   categoryLimits: Record<string, number>;
   toTimestamp: (d: Date) => Timestamp;
+  /** The ones being tracked, to link instalments and payouts. */
+  committees: Committee[];
   /** The entries a request is about: every loan, or one period. */
   loadEntries: (what: ReturnType<typeof entriesNeeded>) => Promise<Entry[]>;
   /** The entry this message answers (`cmd.replyTo`), if any. */
@@ -144,7 +147,14 @@ export async function resolveNote(
   if (note.outcome.kind !== 'parsed') return result(plan);
   if (plan.entries.length) {
     const amount = target && !target.deleted ? amountFromEntries(plan.entries, target) : null;
-    return result(target && amount !== null ? amountPlan(cmd, target, amount) : plan);
+    if (target && amount !== null) return result(amountPlan(cmd, target, amount));
+    return result({
+      ...plan,
+      entries: plan.entries.map((e) => ({
+        ...e,
+        committeeId: committeeFor(e, cmd.transcript, ctx.committees),
+      })),
+    });
   }
 
   if (requestFirst) return result({ ...done(cmd), reply: { kind: 'help' } });
