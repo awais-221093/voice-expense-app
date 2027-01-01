@@ -1,4 +1,7 @@
 // System prompt for AI-generated spending insights. No RN imports.
+import { z } from 'zod';
+
+import { extractJson } from './schema';
 
 interface SpendingSummary {
   period: string;
@@ -51,18 +54,22 @@ Please analyze my spending and give me insights.`;
   return { system, user };
 }
 
-export interface AiInsightsResponse {
-  headline: string;
-  sections: { title: string; emoji: string; points: string[] }[];
-  tips: string[];
-}
+/** The model's reply is untrusted: missing lists become empty, anything else odd is rejected. */
+const insightsSchema = z.object({
+  headline: z.string(),
+  sections: z.array(
+    z.object({
+      title: z.string(),
+      emoji: z.string().catch(''),
+      points: z.array(z.string()).catch([]),
+    }),
+  ),
+  tips: z.array(z.string()).catch([]),
+});
+
+export type AiInsightsResponse = z.infer<typeof insightsSchema>;
 
 export function parseInsightsResponse(raw: string): AiInsightsResponse | null {
-  try {
-    const json = JSON.parse(raw);
-    if (typeof json.headline !== 'string' || !Array.isArray(json.sections)) return null;
-    return json as AiInsightsResponse;
-  } catch {
-    return null;
-  }
+  const r = insightsSchema.safeParse(extractJson(raw));
+  return r.success ? r.data : null;
 }
