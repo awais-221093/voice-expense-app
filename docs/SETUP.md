@@ -49,7 +49,7 @@ CLI alternative, if the project is ever linked: `COMMANDS.md` §5 (`npm run fire
    The app detects missing models and opens the download dialog where Android allows it.
 3. Build and install: `COMMANDS.md` §4.
 
-## 6. Secure the APK (recommended)
+## 6. Secure the APK (only before sharing or publishing the app)
 1. Create your own release keystore: `COMMANDS.md` §10.
 2. Optional: in the Google Cloud console → APIs & Services → Credentials → the *Android key*, set **Application restrictions → Android apps** to `com.voiceexpense.app` with your keystore's SHA-1 (add the debug key's SHA-1 too, or the dev build stops signing in).
 
