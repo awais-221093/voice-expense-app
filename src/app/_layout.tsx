@@ -13,6 +13,7 @@ import { useLimitAlerts } from '@/features/entries/useLimitAlerts';
 import { initNotifications } from '@/features/reminder/notifications';
 import { startDebugLogPersistence } from '@/lib/debugLogFile';
 import { useReminderRuntime } from '@/features/reminder/useReminderRuntime';
+import { useRepeatRuntime } from '@/features/repeats/useRepeatRuntime';
 import { startSettingsSync } from '@/features/settings/store';
 import { loadThemeMode, useThemeMode } from '@/features/settings/themeMode';
 
@@ -43,6 +44,8 @@ export default function RootLayout() {
           <Stack.Protected guard={!!user}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="entry" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="repeats" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="repeat" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="speech-setup" options={{ presentation: 'modal' }} />
             <Stack.Screen name="debug" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="record" options={{ animation: 'none' }} />
@@ -64,6 +67,7 @@ function AppRuntime({ uid }: { uid: string }) {
   const open = useOpenCommands(uid);
   useProcessingQueue(uid, open.data);
   useReminderRuntime(uid);
+  useRepeatRuntime();
   useLimitAlerts(uid);
   return null;
 }

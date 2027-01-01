@@ -4,7 +4,7 @@ import { Timestamp, getDoc } from '@react-native-firebase/firestore';
 import { useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
-    Pressable,
+  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -16,18 +16,34 @@ import { AppText, Button, Chip, Segmented } from '@/components/ui';
 import type { Command } from '@/features/commands/types';
 import type { Entry, EntryFields } from '@/features/entries/types';
 import { ENTRY_TYPES, type EntryType } from '@/features/llm/types';
+import type { Repeat } from '@/features/repeats/plan';
 import { useSettings } from '@/features/settings/store';
 import { paths } from '@/lib/firebase';
 import { formatDayHeading, localISODate } from '@/lib/time';
 import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
 
-export type EntryTarget = { kind: 'edit'; entry: Entry } | { kind: 'manual'; command: Command };
+export type EntryTarget =
+  | { kind: 'edit'; entry: Entry }
+  | { kind: 'manual'; command: Command }
+  /** A due repeating entry, changed before it is added. */
+  | { kind: 'due'; fields: EntryFields }
+  /** The repeating entry itself; `spentAt` is its next due day. */
+  | { kind: 'repeat'; fields: EntryFields; every: Repeat['every'] };
+
+const TITLE = {
+  edit: 'Entry details',
+  manual: 'Add manually',
+  due: 'Add entry',
+  repeat: 'Repeating entry',
+};
 
 interface Props {
   uid: string;
   target: EntryTarget;
-  onSave: (fields: EntryFields) => void;
+  /** `every` only for a repeating entry. */
+  onSave: (fields: EntryFields, every?: Repeat['every']) => void;
   onDelete?: () => void;
+  onRepeat?: () => void;
   onClose: () => void;
 }
 
@@ -38,23 +54,25 @@ const QUICK_DAYS = [
 ];
 
 /** Details of an entry, editable, or a new one by hand from a failed command (plan §6.4). */
-export function EntryForm({ uid, target, onSave, onDelete, onClose }: Props) {
+export function EntryForm({ uid, target, onSave, onDelete, onRepeat, onClose }: Props) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
   const { knownSources, categories } = useSettings((s) => s.settings);
   const initial: EntryFields =
     target.kind === 'edit'
       ? target.entry
-      : {
-          type: 'expense',
-          direction: 'outflow',
-          amount: null,
-          description: target.command.transcript,
-          source: null,
-          category: 'other',
-          person: null,
-          spentAt: target.command.createdAt,
-        };
+      : target.kind !== 'manual'
+        ? target.fields
+        : {
+            type: 'expense',
+            direction: 'outflow',
+            amount: null,
+            description: target.command.transcript,
+            source: null,
+            category: 'other',
+            person: null,
+            spentAt: target.command.createdAt,
+          };
 
   const [type, setType] = useState<EntryType>(initial.type);
   const [direction, setDirection] = useState(initial.direction);
@@ -64,6 +82,8 @@ export function EntryForm({ uid, target, onSave, onDelete, onClose }: Props) {
   const [category, setCategory] = useState(initial.category ?? 'other');
   const [person, setPerson] = useState(initial.person ?? '');
   const [spentAt, setSpentAt] = useState(initial.spentAt.toDate());
+  const repeating = target.kind === 'repeat';
+  const [every, setEvery] = useState<Repeat['every']>(repeating ? target.every : 'month');
   const [said, setSaid] = useState<string | null>(
     target.kind === 'manual' ? target.command.transcript : null,
   );
@@ -86,7 +106,9 @@ export function EntryForm({ uid, target, onSave, onDelete, onClose }: Props) {
   const [showDatePicker, setShowDatePicker] = useState(false);
 
   const parsedAmount = Number(amount.replace(/,/g, ''));
-  const amountValid = amount === '' || (Number.isFinite(parsedAmount) && parsedAmount > 0);
+  const amountNeeded = repeating || target.kind === 'due';
+  const amountValid =
+    amount === '' ? !amountNeeded : Number.isFinite(parsedAmount) && parsedAmount > 0;
 
   async function showSaid() {
     if (target.kind !== 'edit' || !target.entry.commandId) return;
@@ -100,16 +122,19 @@ export function EntryForm({ uid, target, onSave, onDelete, onClose }: Props) {
   }
 
   function save() {
-    onSave({
-      type,
-      direction: type === 'expense' ? 'outflow' : direction,
-      amount: amount === '' ? null : parsedAmount,
-      description: description.trim() || null,
-      source: source.trim().toLowerCase() || null,
-      category,
-      person: type === 'loan' ? person.trim().toLowerCase() || null : null,
-      spentAt: Timestamp.fromDate(spentAt),
-    });
+    onSave(
+      {
+        type,
+        direction: type === 'expense' ? 'outflow' : direction,
+        amount: amount === '' ? null : parsedAmount,
+        description: description.trim() || null,
+        source: source.trim().toLowerCase() || null,
+        category,
+        person: type === 'loan' ? person.trim().toLowerCase() || null : null,
+        spentAt: Timestamp.fromDate(spentAt),
+      },
+      repeating ? every : undefined,
+    );
     onClose();
   }
 
@@ -130,9 +155,15 @@ export function EntryForm({ uid, target, onSave, onDelete, onClose }: Props) {
             <MaterialCommunityIcons name="arrow-left" size={24} color={c.text} />
           </Pressable>
           <AppText variant="title" style={styles.flex} accessibilityRole="header">
-            {target.kind === 'edit' ? 'Entry details' : 'Add manually'}
+            {TITLE[target.kind]}
           </AppText>
-          <Button title="Save" onPress={save} disabled={!amountValid} style={styles.saveBtn} hitSlop={6} />
+          <Button
+            title="Save"
+            onPress={save}
+            disabled={!amountValid}
+            style={styles.saveBtn}
+            hitSlop={6}
+          />
         </View>
         <ScrollView
           contentContainerStyle={[styles.content, { paddingBottom: spacing.xl + insets.bottom }]}
@@ -171,7 +202,9 @@ export function EntryForm({ uid, target, onSave, onDelete, onClose }: Props) {
             {/* A red border alone doesn't say why Save is disabled. */}
             {!amountValid && (
               <AppText variant="small" color={c.danger} accessibilityLiveRegion="polite">
-                Enter an amount above 0, or leave it empty.
+                {amountNeeded
+                  ? 'Enter an amount above 0.'
+                  : 'Enter an amount above 0, or leave it empty.'}
               </AppText>
             )}
           </Field>
@@ -234,11 +267,25 @@ export function EntryForm({ uid, target, onSave, onDelete, onClose }: Props) {
             </View>
           </Field>
 
-          <Field label="Date">
+          {repeating && (
+            <Field label="Repeats">
+              <Segmented
+                value={every}
+                onChange={setEvery}
+                options={[
+                  { value: 'month', label: 'Every month' },
+                  { value: 'week', label: 'Every week' },
+                ]}
+              />
+            </Field>
+          )}
+
+          <Field label={repeating ? 'Next due' : 'Date'}>
             <View style={styles.dateRow}>
               <Button
                 title="‹"
                 kind="secondary"
+                disabled={repeating && localISODate(spentAt) <= localISODate(new Date(openedAt))}
                 onPress={() => setSpentAt(new Date(spentAt.getTime() - DAY_MS))}
                 accessibilityHint="Previous day"
               />
@@ -255,7 +302,7 @@ export function EntryForm({ uid, target, onSave, onDelete, onClose }: Props) {
               <Button
                 title="›"
                 kind="secondary"
-                disabled={spentAt.getTime() + DAY_MS > openedAt}
+                disabled={!repeating && spentAt.getTime() + DAY_MS > openedAt}
                 onPress={() => setSpentAt(new Date(spentAt.getTime() + DAY_MS))}
                 accessibilityHint="Next day"
               />
@@ -264,25 +311,28 @@ export function EntryForm({ uid, target, onSave, onDelete, onClose }: Props) {
               <DateTimePicker
                 value={spentAt}
                 mode="date"
-                maximumDate={new Date(openedAt)}
+                maximumDate={repeating ? undefined : new Date(openedAt)}
+                minimumDate={repeating ? new Date(openedAt) : undefined}
                 onChange={(_e, date) => {
                   setShowDatePicker(false);
                   if (date) setSpentAt(date);
                 }}
               />
             )}
-            <View style={styles.chips}>
-              {QUICK_DAYS.map(({ label, daysAgo }) => (
-                <Chip
-                  key={label}
-                  label={label}
-                  selected={
-                    localISODate(spentAt) === localISODate(new Date(openedAt - daysAgo * DAY_MS))
-                  }
-                  onPress={() => setSpentAt(onDay(daysAgo))}
-                />
-              ))}
-            </View>
+            {!repeating && (
+              <View style={styles.chips}>
+                {QUICK_DAYS.map(({ label, daysAgo }) => (
+                  <Chip
+                    key={label}
+                    label={label}
+                    selected={
+                      localISODate(spentAt) === localISODate(new Date(openedAt - daysAgo * DAY_MS))
+                    }
+                    onPress={() => setSpentAt(onDay(daysAgo))}
+                  />
+                ))}
+              </View>
+            )}
           </Field>
 
           {said !== null ? (
@@ -296,10 +346,11 @@ export function EntryForm({ uid, target, onSave, onDelete, onClose }: Props) {
             )
           )}
 
+          {onRepeat && <Button title="Repeat this entry" kind="ghost" onPress={onRepeat} />}
           {onDelete && (
             <View style={styles.actions}>
               <Button
-                title="Delete"
+                title={repeating ? 'Stop repeating' : 'Delete'}
                 kind="danger"
                 onPress={() => {
                   onDelete();
