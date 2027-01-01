@@ -181,7 +181,7 @@ function userMessage(now: string, transcript: string): string {
 }
 
 /** "2026-11-13T20:21:00+05:00" + zone → "2026-11-13 Friday 20:21 (Asia/Karachi)" */
-function describeNow(ctx: ExtractionContext): string {
+export function describeNow(ctx: ExtractionContext): string {
   const date = ctx.nowISO.slice(0, 10);
   const time = ctx.nowISO.slice(11, 16);
   const weekday = new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', {

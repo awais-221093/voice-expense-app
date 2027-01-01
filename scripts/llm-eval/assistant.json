@@ -1,0 +1,121 @@
+{
+  "now": "2026-11-13T20:21:00+05:00",
+  "timeZone": "Asia/Karachi",
+  "fixtures": [
+    {
+      "id": 1,
+      "message": "how much did I spend this month",
+      "expected": {
+        "intent": "question",
+        "question": { "measure": "total", "type": "expense", "category": null, "text": null }
+      }
+    },
+    {
+      "id": 2,
+      "message": "how much did I spend on groceries last month",
+      "expected": {
+        "intent": "question",
+        "question": {
+          "measure": "total",
+          "category": "groceries",
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "message": "aaj kitna kharcha hua",
+      "expected": {
+        "intent": "question",
+        "question": {
+          "measure": "total",
+          "type": "expense",
+          "from": "2026-11-13",
+          "to": "2026-11-13"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "message": "petrol par kitna laga pichle hafte",
+      "expected": {
+        "intent": "question",
+        "question": {
+          "measure": "total",
+          "text": "petrol",
+          "from": "2026-11-02",
+          "to": "2026-11-08"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "message": "اس مہینے کھانے پر کتنا خرچ ہوا",
+      "expected": { "intent": "question", "question": { "measure": "total", "category": "food" } }
+    },
+    {
+      "id": 6,
+      "message": "how much does ahmed owe me",
+      "expected": { "intent": "question", "question": { "measure": "balance", "person": "ahmed" } }
+    },
+    {
+      "id": 7,
+      "message": "who owes me money",
+      "expected": { "intent": "question", "question": { "measure": "balance", "person": null } }
+    },
+    {
+      "id": 8,
+      "message": "budget kitna bacha hai",
+      "expected": { "intent": "question", "question": { "measure": "budget" } }
+    },
+    {
+      "id": 9,
+      "message": "when did I last pay the electricity bill",
+      "expected": {
+        "intent": "question",
+        "question": { "measure": "list", "text": "electricity bill" }
+      }
+    },
+    {
+      "id": 10,
+      "message": "what was the most expensive thing I bought this week",
+      "expected": {
+        "intent": "question",
+        "question": { "measure": "biggest", "from": "2026-11-09", "to": "2026-11-13" }
+      }
+    },
+    {
+      "id": 11,
+      "message": "how many times did I buy milk this month",
+      "expected": { "intent": "question", "question": { "measure": "count", "text": "milk" } }
+    },
+    {
+      "id": 12,
+      "message": "how much do I spend per day",
+      "expected": { "intent": "question", "question": { "measure": "average", "type": "expense" } }
+    },
+    {
+      "id": 13,
+      "message": "how much cash did I spend yesterday",
+      "expected": {
+        "intent": "question",
+        "question": {
+          "measure": "total",
+          "source": "cash",
+          "from": "2026-11-12",
+          "to": "2026-11-12"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "message": "show my savings this year",
+      "expected": { "intent": "question", "question": { "type": "savings", "from": "2026-01-01" } }
+    },
+    { "id": 15, "message": "what 200 for petrol from cash", "expected": { "intent": "note" } },
+    { "id": 16, "message": "gave ali 500 how nice", "expected": { "intent": "note" } },
+    { "id": 17, "message": "which phone should I buy", "expected": { "intent": "unknown" } },
+    { "id": 18, "message": "how is the weather", "expected": { "intent": "unknown" } }
+  ]
+}

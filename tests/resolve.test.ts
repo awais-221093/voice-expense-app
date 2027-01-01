@@ -10,6 +10,9 @@ const base = {
   knownSources: DEFAULT_KNOWN_SOURCES,
   categories: DEFAULT_CATEGORIES,
   timeZone: 'Asia/Karachi',
+  monthlyBudget: null,
+  categoryLimits: {},
+  loadEntries: async () => [],
   providers: [GROQ, OPENAI],
 };
 

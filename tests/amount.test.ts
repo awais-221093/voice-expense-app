@@ -115,6 +115,9 @@ const ctx = {
   knownSources: DEFAULT_KNOWN_SOURCES,
   categories: DEFAULT_CATEGORIES,
   timeZone: 'Asia/Karachi',
+  monthlyBudget: null,
+  categoryLimits: {},
+  loadEntries: async () => [],
   providers: [GROQ],
 };
 const answer = (transcript: string) => makeCommand({ id: 'x', transcript, replyTo: medicine.id });
@@ -123,7 +126,7 @@ test('a plain answer needs no AI', () => {
   const plan = resolveLocally(answer('300'), medicine)!;
   assert.equal(plan.status, 'ok');
   assert.deepEqual(plan.entries, []);
-  assert.equal(plan.reply?.after.amount, 300);
+  assert.equal(plan.reply?.kind === 'edit' && plan.reply.after.amount, 300);
   assert.equal(resolveLocally(answer('three hundred'), medicine), null);
   assert.equal(resolveLocally(makeCommand({ transcript: '300' }), null), null);
 });
@@ -142,7 +145,7 @@ test('an answer in words goes through the AI', async () => {
     fetchImpl: ai.fetchImpl,
   });
   assert.equal(plan.entries.length, 0);
-  assert.equal(plan.reply?.after.amount, 300);
+  assert.equal(plan.reply?.kind === 'edit' && plan.reply.after.amount, 300);
 });
 
 test('a new note sent instead of an answer is saved as a note', async () => {

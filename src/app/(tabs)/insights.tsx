@@ -150,7 +150,8 @@ function Insights({ uid }: { uid: string }) {
                 onPressSlice={(category) =>
                   router.navigate({
                     pathname: '/activity',
-                    params: { month: String(month.getTime()), category },
+                    // No days: a chat answer may have left its own in the tab.
+                    params: { month: String(month.getTime()), category, from: undefined, to: undefined },
                   })
                 }
               />
@@ -167,7 +168,8 @@ function Insights({ uid }: { uid: string }) {
                 onPressLabel={(category) =>
                   router.navigate({
                     pathname: '/activity',
-                    params: { month: String(month.getTime()), category },
+                    // No days: a chat answer may have left its own in the tab.
+                    params: { month: String(month.getTime()), category, from: undefined, to: undefined },
                   })
                 }
                 empty="No expenses this month."

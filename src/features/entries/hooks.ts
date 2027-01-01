@@ -20,20 +20,24 @@ export function useRecentEntries(uid: string | null, max = 100) {
   );
 }
 
-/** Non-deleted entries in the calendar month starting at `monthStart` (same index). */
-export function useMonthEntries(uid: string | null, monthStart: Date) {
-  return useCollection<Entry>(`month:${uid}:${monthStart.getTime()}`, () =>
+/** Non-deleted entries from `from` up to (not including) `to` (same index). */
+export function useEntriesBetween(uid: string | null, from: Date, to: Date) {
+  return useCollection<Entry>(`between:${uid}:${from.getTime()}:${to.getTime()}`, () =>
     uid
       ? query(
           paths.entries(uid),
           where('deleted', '==', false),
-          where('spentAt', '>=', Timestamp.fromDate(monthStart)),
-          where('spentAt', '<', Timestamp.fromDate(addMonths(monthStart, 1))),
+          where('spentAt', '>=', Timestamp.fromDate(from)),
+          where('spentAt', '<', Timestamp.fromDate(to)),
           orderBy('spentAt', 'desc'),
         )
       : null,
   );
 }
+
+/** Non-deleted entries in the calendar month starting at `monthStart`. */
+export const useMonthEntries = (uid: string | null, monthStart: Date) =>
+  useEntriesBetween(uid, monthStart, addMonths(monthStart, 1));
 
 /** Non-deleted entries dated `from` or later (same index). */
 export function useEntriesFrom(uid: string, from: Date) {

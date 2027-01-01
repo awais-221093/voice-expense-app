@@ -58,7 +58,7 @@ export function ChatInput({
             style={[box, styles.input, { color: c.text }]}
             value={text}
             onChangeText={onChangeText}
-            placeholder={asking ? 'e.g. 300' : 'Type an expense…'}
+            placeholder={asking ? 'e.g. 300' : 'Type an expense or ask…'}
             placeholderTextColor={c.textMuted}
             multiline
             maxLength={500}

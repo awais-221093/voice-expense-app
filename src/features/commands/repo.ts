@@ -93,7 +93,8 @@ export function commitProcessingResult(
   });
 
   const { reply } = plan;
-  if (reply) batch.update(paths.entry(uid, reply.entryId), editFields(reply.after, now));
+  if (reply?.kind === 'edit')
+    batch.update(paths.entry(uid, reply.entryId), editFields(reply.after, now));
 
   batch.update(paths.command(uid, cmd.id), {
     llmAttempts: [
