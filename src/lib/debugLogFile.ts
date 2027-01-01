@@ -2,6 +2,8 @@
 // mirrored to a small JSON file and restored on start. Writes are batched, never on every line.
 import { File, Paths } from 'expo-file-system';
 
+import { isStorageFull } from '@/features/storage/save';
+
 import { log, type LogLine } from './debugLog';
 
 const file = new File(Paths.document, 'debug-log.json');
@@ -20,11 +22,13 @@ export function startDebugLogPersistence(): () => void {
     if (timer) return;
     timer = setTimeout(() => {
       timer = null;
+      // A write that fails halfway would also destroy the log that is already saved.
+      if (isStorageFull()) return;
       try {
         if (!file.exists) file.create();
-        file.write(JSON.stringify(log.snapshot()));
+        file.writeSync(JSON.stringify(log.snapshot()));
       } catch {
-        // Logging must never crash the app; the in-memory log still works.
+        // Logging must never crash the app. The lines stay in memory, and the next one tries again.
       }
     }, WRITE_DELAY_MS);
   });
