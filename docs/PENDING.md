@@ -7,7 +7,6 @@ This file must always exist, even when the queue is empty.
 
 | # | Task | Plan | Branch | Status |
 |---|---|---|---|---|
-| 1 | Groundwork: note paths, unit tests, optional fields | [plan](plans/CHAT_FEATURES_PLAN.md) | `feat/note-pipeline` | planned |
 | 2 | Totals in the newest success reply | [plan](plans/CHAT_FEATURES_PLAN.md) | `feat/useful-replies` | planned |
 | 3 | Fix the category on the reply | [plan](plans/CHAT_FEATURES_PLAN.md) | `feat/quick-category` | planned |
 | 4 | Ask "How much?" when the amount is missing | [plan](plans/CHAT_FEATURES_PLAN.md) | `feat/ask-missing-amount` | planned |

@@ -8,6 +8,7 @@
   },
   "include": [
     "**/*.ts",
+    "../tests/**/*.ts",
     "../src/features/llm/**/*.ts"
   ],
   "exclude": []

@@ -30,6 +30,7 @@ Status: **open** · **blocked (user)** · **verify (device)** · **closed**. Clo
 | 29 | deferred | Release APKs use the public debug key (audit S1). The app isn't going to a store for now (user, 2027-01-01), so no keystore is needed. | Do `COMMANDS.md` §10 before sharing the APK or publishing. |
 | 30 | verify (device) | Audit 2 changes need a release build and a run on the phone: resource shrinking, blocked permissions, no backup, screen privacy, salary entry, AI insights. Settings were checked by introspection only; no APK was built. | `npm run apk`, `npm run apk:install`, then each PR's Verify step (#199–#205). |
 | 31 | open (user) | Salaries confirmed before 2027-01-01 were rejected by the rules (audit D1), so they are missing from Activity. | Send e.g. "got 50000 salary for december" in Chat for the missing months. |
+| 32 | verify (device) | Ten chat features (2027-01-01) are covered by unit tests only; nothing has run on a phone, and the question / edit prompts haven't been checked against a real AI (no key in `.env`). | Add `GROQ_API_KEY` to `.env` and run `npm run eval`; follow each PR's Verify step on the phone. |
 
 ## Closed
 | # | Issue | Resolution |

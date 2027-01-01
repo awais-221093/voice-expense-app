@@ -3,15 +3,15 @@ import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
 
-import { extractEntries, type ProviderConfig } from '@/features/llm/extract';
+import type { ProviderConfig } from '@/features/llm/ask';
 import { PROVIDER_IDS, type ProviderId } from '@/features/llm/types';
 import { getSettingsSnapshot, useSettings } from '@/features/settings/store';
 import { log } from '@/lib/debugLog';
 import { isOnline, onNetworkChange } from '@/lib/network';
-import { deviceTimeZone, localISOWithOffset } from '@/lib/time';
+import { deviceTimeZone } from '@/lib/time';
 
 import { commitProcessingResult, requeueCommand } from './repo';
-import { planCommandResult } from './status';
+import { resolveNote } from './resolve';
 import type { Command } from './types';
 
 /** Minimum gap between consecutive LLM calls to stay under provider rate limits. */
@@ -33,18 +33,12 @@ async function processCommand(uid: string, cmd: Command) {
     .filter((id, i) => i === 0 || keys[id])
     .map((id) => ({ id, apiKey: keys[id], model: settings.llmModels[id] }));
 
-  const { attempts, outcome } = await extractEntries({
-    ctx: {
-      transcript: cmd.transcript,
-      knownSources: settings.knownSources,
-      categories: settings.categories,
-      // Relative dates ("yesterday") are relative to when it was said, not when it is processed.
-      nowISO: localISOWithOffset(cmd.createdAt.toDate()),
-      timeZone: deviceTimeZone(),
-    },
+  const { attempts, plan } = await resolveNote(cmd, {
+    knownSources: settings.knownSources,
+    categories: settings.categories,
+    timeZone: deviceTimeZone(),
     providers,
   });
-  const plan = planCommandResult(outcome, cmd.attemptCount, Date.now());
   log.info(
     `command ${cmd.id} → ${plan.status}`,
     plan.statusReason ?? `${plan.entries.length} entries`,

@@ -2,6 +2,13 @@
 
 Newest first. Each entry: what changed, which branch, how to verify.
 
+## 2027-01-01 — Ten chat features
+
+Plan: `docs/plans/CHAT_FEATURES_PLAN.md`. One PR per step. Checked with unit tests, typecheck, lint and the Android bundle; **not run on a device** (ISSUES #32).
+
+1. **`feat/note-pipeline`**: Groundwork: one place decides what a note means (`commands/resolve.ts`), one shared AI runner (`llm/ask.ts`), and unit tests (`npm test`). Notes behave as before
+<!-- steps -->
+
 ## 2027-01-01 — Audit 2: bugs and APK security
 
 Report and status: `docs/AUDIT.md`, *Audit 2* (#198). One PR per group:
