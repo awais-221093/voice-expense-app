@@ -82,7 +82,11 @@ export const useSettings = create<SettingsState>()((set, get) => ({
       settings: { ...settings, ...patch },
       llmConfigVersion: llmConfigVersion + (modelsChanged ? 1 : 0),
     });
-    setDoc(paths.settings(uid), patch, { merge: true }).catch(logOnFail('save settings'));
+    // mergeFields replaces each named field as a whole. `merge: true` would merge inside maps, so a
+    // removed category limit would come back.
+    setDoc(paths.settings(uid), patch, { mergeFields: Object.keys(patch) }).catch(
+      logOnFail('save settings'),
+    );
   },
 
   setKey: async (provider, key) => {
