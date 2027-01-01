@@ -27,6 +27,8 @@ export interface ChatRequest {
   apiKey: string;
   model: string;
   messages: ChatMessage[];
+  /** Reply limit; the default fits a note with several entries. */
+  maxTokens?: number;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
 }
@@ -43,13 +45,21 @@ export async function callChat(req: ChatRequest): Promise<ChatResult> {
 // OpenAI-compatible (Groq, OpenRouter, OpenAI)
 // ---------------------------------------------------------------------------
 async function callOpenAICompat(req: ChatRequest): Promise<ChatResult> {
-  const { provider, apiKey, model, messages, timeoutMs = 10_000, fetchImpl = fetch } = req;
+  const {
+    provider,
+    apiKey,
+    model,
+    messages,
+    maxTokens = 1000,
+    timeoutMs = 10_000,
+    fetchImpl = fetch,
+  } = req;
 
   const body: Record<string, unknown> = {
     model,
     messages,
     temperature: 0,
-    max_tokens: 1000,
+    max_tokens: maxTokens,
     response_format: { type: 'json_object' },
   };
   if (model.includes('gpt-oss')) {
@@ -80,16 +90,19 @@ async function callOpenAICompat(req: ChatRequest): Promise<ChatResult> {
 // Anthropic Messages API
 // ---------------------------------------------------------------------------
 async function callAnthropic(req: ChatRequest): Promise<ChatResult> {
-  const { apiKey, model, messages, timeoutMs = 10_000, fetchImpl = fetch } = req;
+  const { apiKey, model, messages, maxTokens = 1000, timeoutMs = 10_000, fetchImpl = fetch } = req;
 
-  const system = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n');
+  const system = messages
+    .filter((m) => m.role === 'system')
+    .map((m) => m.content)
+    .join('\n');
   const userMessages = messages
     .filter((m) => m.role !== 'system')
     .map((m) => ({ role: m.role, content: m.content }));
 
   const body = {
     model,
-    max_tokens: 1000,
+    max_tokens: maxTokens,
     system,
     messages: userMessages,
     temperature: 0,
@@ -128,9 +141,12 @@ async function callAnthropic(req: ChatRequest): Promise<ChatResult> {
 // Google Gemini (generateContent)
 // ---------------------------------------------------------------------------
 async function callGemini(req: ChatRequest): Promise<ChatResult> {
-  const { apiKey, model, messages, timeoutMs = 10_000, fetchImpl = fetch } = req;
+  const { apiKey, model, messages, maxTokens = 1000, timeoutMs = 10_000, fetchImpl = fetch } = req;
 
-  const system = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n');
+  const system = messages
+    .filter((m) => m.role === 'system')
+    .map((m) => m.content)
+    .join('\n');
   const contents = messages
     .filter((m) => m.role !== 'system')
     .map((m) => ({
@@ -142,7 +158,7 @@ async function callGemini(req: ChatRequest): Promise<ChatResult> {
     contents,
     generationConfig: {
       temperature: 0,
-      maxOutputTokens: 1000,
+      maxOutputTokens: maxTokens,
       responseMimeType: 'application/json',
     },
   };
@@ -150,7 +166,13 @@ async function callGemini(req: ChatRequest): Promise<ChatResult> {
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
-  const json = await doFetch(url, { 'Content-Type': 'application/json' }, body, timeoutMs, fetchImpl);
+  const json = await doFetch(
+    url,
+    { 'Content-Type': 'application/json' },
+    body,
+    timeoutMs,
+    fetchImpl,
+  );
 
   if (json._status >= 200 && json._status < 300) {
     const content: unknown = json?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -181,6 +203,7 @@ async function doFetch(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let res: Response;
+  let text: string;
   try {
     res = await fetchImpl(url, {
       method: 'POST',
@@ -188,13 +211,14 @@ async function doFetch(
       body: JSON.stringify(body),
       signal: controller.signal,
     });
+    // Inside the timeout: a body that stalls after the headers would otherwise hang the queue.
+    text = await res.text();
   } catch {
     throw new LlmCallError('transient', controller.signal.aborted ? 'timeout' : 'no internet');
   } finally {
     clearTimeout(timer);
   }
 
-  const text = await res.text().catch(() => '');
   let json: any = null;
   try {
     json = JSON.parse(text);

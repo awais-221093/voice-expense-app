@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText, Button } from '@/components/ui';
+import { describeReason } from '@/features/commands/status';
 import { useMonthEntries } from '@/features/entries/hooks';
 import type { Entry } from '@/features/entries/types';
 import {
@@ -91,14 +92,22 @@ function Inner({ uid }: { uid: string }) {
           { role: 'system', content: system },
           { role: 'user', content: user },
         ],
+        // Several sections plus tips; the default limit cuts the JSON off.
+        maxTokens: 3000,
         timeoutMs: 30_000,
       });
       const parsed = parseInsightsResponse(rawText);
       if (parsed) setResult(parsed);
       else setError('AI returned an unexpected format. Try again.');
     } catch (e) {
-      const msg = e instanceof LlmCallError ? e.message : 'Something went wrong';
-      setError(msg);
+      const err = e instanceof LlmCallError ? e : null;
+      setError(
+        err?.kind === 'fatal'
+          ? describeReason(`${provider}: ${err.message}`)
+          : err?.kind === 'invalid_json'
+            ? 'AI returned an unexpected format. Try again.'
+            : "Couldn't reach the AI service. Try again in a moment.",
+      );
     } finally {
       setLoading(false);
     }
