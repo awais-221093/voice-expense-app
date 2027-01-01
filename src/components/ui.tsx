@@ -74,12 +74,16 @@ export function Chip({
   onPress,
   onLongPress,
   color,
+  accessibilityLabel,
+  accessibilityHint,
 }: {
   label: string;
   selected?: boolean;
   onPress?: () => void;
   onLongPress?: () => void;
   color?: string;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
 }) {
   const c = useTheme();
   const body = (
@@ -101,6 +105,8 @@ export function Chip({
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
       onPress={onPress}
       onLongPress={onLongPress}
       hitSlop={8}>

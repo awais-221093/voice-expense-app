@@ -1,15 +1,16 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/ui';
+import { AppText, Chip } from '@/components/ui';
 import type { Reply } from '@/features/chat/reply';
 import { requeueCommand } from '@/features/commands/repo';
 import type { Command } from '@/features/commands/types';
 import { describeEntry } from '@/features/entries/actions';
-import { setEntriesDeleted } from '@/features/entries/repo';
+import { patchEntry, setEntriesDeleted } from '@/features/entries/repo';
 import type { Entry } from '@/features/entries/types';
+import { useSettings } from '@/features/settings/store';
 import { formatTime } from '@/lib/time';
 import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
 
@@ -68,17 +69,8 @@ export function ChatMessage({
               </AppText>
               <Action title="Restore" onPress={() => setEntriesDeleted(uid, [e.id], false)} />
             </View>
-          ) : live.length === 1 ? (
-            // The whole bubble opens it.
-            <EntryLine key={e.id} entry={e} />
           ) : (
-            <Pressable
-              key={e.id}
-              onPress={() => openEntry(e.id)}
-              accessibilityRole="button"
-              accessibilityHint="Opens the details">
-              <EntryLine entry={e} />
-            </Pressable>
+            <EntryLine key={e.id} uid={uid} entry={e} />
           ),
         )}
         {totals && (
@@ -158,12 +150,52 @@ export function ReplyBubble({
   );
 }
 
-function EntryLine({ entry }: { entry: Entry }) {
+/** One saved entry: tap it for the details, or its category chip to fix just that. */
+function EntryLine({ uid, entry }: { uid: string; entry: Entry }) {
   const c = useTheme();
+  const categories = useSettings((s) => s.settings.categories);
+  const [picking, setPicking] = useState(false);
+  const category = entry.category ?? 'other';
+
   return (
-    <View style={styles.line}>
-      <AppText style={styles.flex}>{describeEntry(entry)}</AppText>
-      <MaterialCommunityIcons name="chevron-right" size={20} color={c.textMuted} />
+    <View>
+      <View style={styles.line}>
+        <Pressable
+          onPress={() => openEntry(entry.id)}
+          accessibilityRole="button"
+          accessibilityHint="Opens the details"
+          hitSlop={{ top: 8, bottom: 8 }}
+          style={[styles.line, styles.flex]}>
+          <AppText style={styles.flex}>{describeEntry(entry)}</AppText>
+          {/* Categories only count for expenses. */}
+          {entry.type !== 'expense' && (
+            <MaterialCommunityIcons name="chevron-right" size={20} color={c.textMuted} />
+          )}
+        </Pressable>
+        {entry.type === 'expense' && (
+          <Chip
+            label={`${category} ${picking ? '▴' : '▾'}`}
+            onPress={() => setPicking(!picking)}
+            accessibilityLabel={`Category: ${category}`}
+            accessibilityHint={picking ? 'Closes the list' : 'Change the category'}
+          />
+        )}
+      </View>
+      {picking && (
+        <View style={styles.categories}>
+          {categories.map((cat) => (
+            <Chip
+              key={cat}
+              label={cat}
+              selected={cat === category}
+              onPress={() => {
+                if (cat !== category) patchEntry(uid, entry.id, { category: cat });
+                setPicking(false);
+              }}
+            />
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -198,6 +230,12 @@ const styles = StyleSheet.create({
   time: { opacity: 0.85 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 32 },
+  categories: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+  },
   deleted: { textDecorationLine: 'line-through' },
   flex: { flexShrink: 1, flexGrow: 1 },
   shrink: { flexShrink: 1 },
