@@ -151,6 +151,7 @@ dev build afterwards (§4).
 npx expo install expo-notifications          # I6 daily reminder
 npx expo install expo-local-authentication   # I7 app lock
 npx expo install expo-file-system            # persisted debug log (native)
+npx expo install expo-screen-capture         # hides the app in recents while the app lock is on (2027-01-01)
 ```
 
 ## 8. App icon, splash and logo (2026-11-25)
