@@ -1,18 +1,18 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Action, ReplyBubble, bubbleStyle } from '@/components/ReplyBubble';
 import { AppText, Chip } from '@/components/ui';
 import type { Reply } from '@/features/chat/reply';
 import { chooseEdit, requeueCommand } from '@/features/commands/repo';
 import type { ChooseReply, Command, EditReply } from '@/features/commands/types';
-import { describeEntry } from '@/features/entries/actions';
+import { describeEntry, openInActivity } from '@/features/entries/actions';
 import { useEntry } from '@/features/entries/hooks';
 import { matchesPatch } from '@/features/entries/patch';
 import { patchEntry, setEntriesDeleted } from '@/features/entries/repo';
 import type { Entry } from '@/features/entries/types';
-import type { EntryFilter } from '@/features/llm/assistant';
 import { useSettings } from '@/features/settings/store';
 import { formatDayHeading, formatTime } from '@/lib/time';
 import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
@@ -45,10 +45,7 @@ export function ChatMessage({
   const live = entries.filter((e) => !e.deleted);
   const failed = reply.state === 'failed';
   const filter = command.reply?.kind === 'answer' ? command.reply.filter : null;
-  const showEntries =
-    filter &&
-    (() =>
-      router.navigate({ pathname: '/activity', params: { ...noNulls(filter), month: undefined } }));
+  const showEntries = filter && (() => openInActivity(filter));
   const openReply = showEntries
     ? showEntries
     : failed
@@ -59,7 +56,7 @@ export function ChatMessage({
 
   return (
     <View style={styles.pair}>
-      <View style={[styles.bubble, styles.mine, { backgroundColor: c.primary }]}>
+      <View style={[bubbleStyle, styles.mine, { backgroundColor: c.primary }]}>
         <AppText color={c.primaryText}>{command.transcript}</AppText>
         <View style={styles.meta}>
           {!typed && <MaterialCommunityIcons name="microphone" size={13} color={c.primaryText} />}
@@ -134,71 +131,6 @@ export function ChatMessage({
     </View>
   );
 }
-
-/** A message from the app. The icon and words carry the state, so colour is never the only signal. */
-export function ReplyBubble({
-  reply,
-  onPress,
-  hint,
-  announce,
-  children,
-}: {
-  reply: Reply;
-  onPress?: () => void;
-  hint?: string;
-  announce?: boolean;
-  children?: ReactNode;
-}) {
-  const c = useTheme();
-  const { icon, color } = {
-    pending: { icon: 'clock-outline' as const, color: c.textMuted },
-    saved: { icon: 'check-circle' as const, color: c.inflow },
-    answer: { icon: 'information' as const, color: c.primary },
-    ask: { icon: 'help-circle' as const, color: c.review },
-    review: { icon: 'alert-circle' as const, color: c.review },
-    failed: { icon: 'close-circle' as const, color: c.danger },
-  }[reply.state];
-
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      // Not one single element for TalkBack: the lines and buttons inside must stay reachable.
-      accessible={!!onPress && !children}
-      accessibilityLiveRegion={announce ? 'polite' : 'none'}
-      style={({ pressed }) => [
-        styles.bubble,
-        styles.theirs,
-        { backgroundColor: pressed ? c.surfaceAlt : c.surface, borderColor: c.border },
-      ]}>
-      <Pressable
-        onPress={onPress}
-        disabled={!onPress}
-        accessibilityRole={onPress ? 'button' : 'text'}
-        accessibilityHint={onPress ? hint : undefined}
-        style={styles.titleRow}>
-        {reply.title === 'Understanding…' ? (
-          <ActivityIndicator size="small" color={color} />
-        ) : (
-          <MaterialCommunityIcons name={icon} size={18} color={color} />
-        )}
-        <AppText variant="bodyStrong" color={color} style={styles.shrink}>
-          {reply.title}
-        </AppText>
-      </Pressable>
-      {reply.detail && (
-        <AppText variant="small" muted>
-          {reply.detail}
-        </AppText>
-      )}
-      {children}
-    </Pressable>
-  );
-}
-
-/** Route params: every filter field is named, so an older link's values never linger. */
-const noNulls = (f: EntryFilter) =>
-  Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v ?? undefined]));
 
 /** The entry a message changed, as it is now, with Undo while that change is still in place. */
 function EditedEntry({ uid, edit }: { uid: string; edit: EditReply }) {
@@ -302,35 +234,11 @@ function EntryLine({ uid, entry }: { uid: string; entry: Entry }) {
   );
 }
 
-function Action({ title, onPress }: { title: string; onPress: () => void }) {
-  const c = useTheme();
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={styles.action}>
-      <AppText variant="bodyStrong" color={c.primary}>
-        {title}
-      </AppText>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   pair: { gap: spacing.sm, paddingVertical: spacing.xs },
-  bubble: {
-    maxWidth: '85%',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.lg,
-    gap: spacing.xs,
-  },
   mine: { alignSelf: 'flex-end', borderBottomRightRadius: spacing.xs },
-  theirs: {
-    alignSelf: 'flex-start',
-    borderBottomLeftRadius: spacing.xs,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
   meta: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: spacing.xs },
   time: { opacity: 0.85 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 32 },
   categories: {
     flexDirection: 'row',
@@ -347,7 +255,5 @@ const styles = StyleSheet.create({
   },
   deleted: { textDecorationLine: 'line-through' },
   flex: { flexShrink: 1, flexGrow: 1 },
-  shrink: { flexShrink: 1 },
   actions: { flexDirection: 'row', gap: spacing.lg },
-  action: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: 'center' },
 });

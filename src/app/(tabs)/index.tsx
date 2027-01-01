@@ -13,15 +13,18 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChatInput } from '@/components/ChatInput';
-import { ChatMessage, ReplyBubble } from '@/components/ChatMessage';
+import { ChatMessage } from '@/components/ChatMessage';
 import { QuickNotes } from '@/components/QuickNotes';
+import { Action, ReplyBubble } from '@/components/ReplyBubble';
 import { AppText, Chip } from '@/components/ui';
 import { entryToAsk } from '@/features/chat/amount';
 import { FREQUENT_DAYS, frequentNotes, type QuickNote } from '@/features/chat/frequent';
 import { askAmount, replyTo, totalsLine } from '@/features/chat/reply';
+import { weekSummaries, type WeekSummary } from '@/features/chat/week';
 import { useCommandHistory } from '@/features/commands/hooks';
 import { createCommand } from '@/features/commands/repo';
 import type { Command } from '@/features/commands/types';
+import { openInActivity } from '@/features/entries/actions';
 import { useEntriesFrom, useEntriesSince } from '@/features/entries/hooks';
 import type { Entry } from '@/features/entries/types';
 import { useAppLock } from '@/features/lock/appLock';
@@ -35,6 +38,11 @@ import { useNow } from '@/lib/useNow';
 import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
 
 const PAGE = 40;
+
+/** What the chat lists: my notes (with their replies) and the weekly summaries between them. */
+type Row = { id: string; at: Date } & (
+  { command: Command; week?: undefined } | { week: WeekSummary; command?: undefined }
+);
 
 export default function ChatScreen() {
   const uid = auth.currentUser?.uid;
@@ -56,13 +64,26 @@ function Chat({ uid }: { uid: string }) {
   const results = useEntriesSince(uid, oldest ? startOfDay(oldest.createdAt.toDate()) : null);
   const byCommand = groupByCommand(results.data);
   const monthlyBudget = useSettings((s) => s.settings.monthlyBudget);
-  // Covers this month's totals and the habits behind the quick buttons.
-  const recent = useEntriesFrom(uid, daysAgo(now, FREQUENT_DAYS));
+  // Covers this month's totals, the habits behind the quick buttons, and the weekly summaries.
+  const recentFrom = daysAgo(now, FREQUENT_DAYS);
+  const recent = useEntriesFrom(uid, recentFrom);
   // Older replies stay short: their totals would be out of date.
   const newestExpense = commands.find((cmd) =>
     byCommand.get(cmd.id)?.some((e) => !e.deleted && e.type === 'expense' && e.amount !== null),
   );
   const loading = history.loading || (commands.length > 0 && results.loading);
+
+  const rows: Row[] = commands.map((command) => ({
+    id: command.id,
+    at: command.createdAt.toDate(),
+    command,
+  }));
+  if (oldest && !recent.loading) {
+    for (const week of weekSummaries(recent.data, recentFrom, now))
+      // Older ones show once the notes around them are loaded.
+      if (week.at >= oldest.createdAt.toDate()) rows.push({ id: week.id, at: week.at, week });
+    rows.sort((a, b) => b.at.getTime() - a.at.getTime());
+  }
 
   const [text, setText] = useState('');
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -75,7 +96,7 @@ function Chat({ uid }: { uid: string }) {
     results.data.find((e) => e.id === askedId && !e.deleted && e.amount === null) ??
     entryToAsk(commands, results.data);
   const target = asked?.id === skippedId ? undefined : asked;
-  const list = useRef<FlatList<Command>>(null);
+  const list = useRef<FlatList<Row>>(null);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
 
   function send(
@@ -182,26 +203,34 @@ function Chat({ uid }: { uid: string }) {
           <FlatList
             ref={list}
             inverted
-            data={commands}
-            keyExtractor={(cmd) => cmd.id}
+            data={rows}
+            keyExtractor={(row) => row.id}
             contentContainerStyle={styles.list}
             keyboardShouldPersistTaps="handled"
             onEndReached={() => commands.length >= max && setMax(max + PAGE)}
             onEndReachedThreshold={0.5}
             // Inverted: the "header" is at the bottom, right above the input.
             ListHeaderComponent={noticeBubble}
-            renderItem={({ item, index }) => {
+            renderItem={({ item: row, index }) => {
+              const older = rows[index + 1]?.at;
+              const day = (!older || localISODate(older) !== localISODate(row.at)) && (
+                <View style={styles.day}>
+                  <Chip label={formatDayHeading(row.at, now)} />
+                </View>
+              );
+              if (row.week)
+                return (
+                  <View>
+                    {day}
+                    <WeekCard week={row.week} />
+                  </View>
+                );
+              const item = row.command;
               const entries = byCommand.get(item.id) ?? [];
               const missing = entries.find((e) => !e.deleted && e.amount === null);
-              const day = item.createdAt.toDate();
-              const older = commands[index + 1]?.createdAt.toDate();
               return (
                 <View>
-                  {(!older || localISODate(older) !== localISODate(day)) && (
-                    <View style={styles.day}>
-                      <Chip label={formatDayHeading(day, now)} />
-                    </View>
-                  )}
+                  {day}
                   <ChatMessage
                     uid={uid}
                     command={item}
@@ -264,6 +293,24 @@ function Chat({ uid }: { uid: string }) {
         />
       </SafeAreaView>
     </KeyboardAvoidingView>
+  );
+}
+
+/** Sunday's summary, as a message from the app. */
+function WeekCard({ week }: { week: WeekSummary }) {
+  const open = () => openInActivity(week.filter);
+  return (
+    <View style={styles.notice}>
+      <ReplyBubble
+        reply={{ state: 'answer', title: week.title, detail: week.detail }}
+        onPress={open}
+        hint="Shows these entries">
+        {week.lines.map((l) => (
+          <AppText key={l}>{l}</AppText>
+        ))}
+        <Action title="Show entries" onPress={open} />
+      </ReplyBubble>
+    </View>
   );
 }
 
