@@ -99,3 +99,7 @@ Owner: **A** = agent (code), **U** = user (installs, console, phone).
 - [x] A  Step 8: A summary in the chat every Sunday at 8 pm: spent, biggest category, change from the week before, and money in (`feat/weekly-summary`)
 - [x] A  Step 9: Repeating entries (rent, internet), weekly or monthly, from Profile or "Repeat this entry" on any entry (`feat/repeating-entries`)
 - [x] A  Step 10: Committee tracker in Profile: paid 5 of 12, left to pay, next instalment and payout (the month can be added later) (`feat/committee-tracker`)
+- [x] A  Step 11: Activity → Export: the list as shown, or everything, as a CSV for Excel (Urdu kept, formula-like text made safe) through the share menu (`feat/export-csv`)
+- [ ] U  Rebuild the app (`npm run apk`, COMMANDS §9): step 11 added a native package
+- [ ] U  On device: try all eleven steps (ISSUES #32)
+- [ ] U  Optional: put a Groq key in `.env` and run `npm run eval` to check the question and edit prompts

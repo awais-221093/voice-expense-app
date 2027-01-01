@@ -1,6 +1,6 @@
 # Plan: ten chat features
 
-Status: **in progress** (user request 2027-01-01). One branch + PR per step, in this order.
+Status: **done** 2027-01-01, not yet tried on a phone (ISSUES #32). One branch + PR per step, in this order.
 The user approved the data additions on 2027-01-01. Each field is added to the types and `DATA_MODEL.md` by the
 step that first uses it. The app is in testing, so no old data needs migrating.
 
