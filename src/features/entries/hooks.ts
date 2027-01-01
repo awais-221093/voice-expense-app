@@ -51,10 +51,26 @@ export function useLoanEntries(uid: string | null) {
   );
 }
 
-/** Entries created from one command — drives the result card. Single-field index only. */
-export function useCommandEntries(uid: string, commandId: string | null) {
-  return useCollection<Entry>(`cmd:${uid}:${commandId}`, () =>
-    commandId ? query(paths.entries(uid), where('commandId', '==', commandId)) : null,
+/**
+ * Every entry (deleted ones too) created since `since`: the results shown in the chat. An entry is
+ * never created before its command, so the oldest loaded command's day covers them all.
+ * Single-field index only.
+ */
+export function useEntriesSince(uid: string, since: Date | null) {
+  return useCollection<Entry>(
+    `since:${uid}:${since?.getTime()}`,
+    () =>
+      since
+        ? query(paths.entries(uid), where('createdAt', '>=', Timestamp.fromDate(since)))
+        : null,
+    true,
+  );
+}
+
+/** One entry by id (cache first, so it opens offline). */
+export function useEntry(uid: string, id: string | null) {
+  return useCollection<Entry>(`entry:${uid}:${id}`, () =>
+    id ? query(paths.entries(uid), where('id', '==', id), limit(1)) : null,
   );
 }
 

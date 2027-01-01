@@ -3,7 +3,6 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { MIC_SIZE, MicButton } from '@/components/MicButton';
 import { AppText } from '@/components/ui';
 import { haptics } from '@/lib/haptics';
 import { TAB_BAR_HEIGHT, radius, useTheme } from '@/theme';
@@ -12,19 +11,16 @@ type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 /** Route name → label and icons (filled when active). Order in the bar follows the routes. */
 const TABS: Record<string, { label: string; icon: IconName; activeIcon: IconName }> = {
-  index: { label: 'Home', icon: 'home-variant-outline', activeIcon: 'home-variant' },
+  index: { label: 'Chat', icon: 'message-text-outline', activeIcon: 'message-text' },
+  overview: { label: 'Overview', icon: 'home-variant-outline', activeIcon: 'home-variant' },
   activity: { label: 'Activity', icon: 'receipt-text-outline', activeIcon: 'receipt-text' },
   insights: { label: 'Insights', icon: 'chart-donut', activeIcon: 'chart-donut' },
   profile: { label: 'Profile', icon: 'account-circle-outline', activeIcon: 'account-circle' },
 };
 
-/**
- * Custom bar: two tabs, the raised mic, two tabs. The mic sits in the thumb's natural spot so
- * recording — the app's one core action — is reachable from every screen.
- */
+/** Five plain tabs. Recording lives in the Chat tab's input bar. */
 export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const c = useTheme();
-  const half = Math.ceil(state.routes.length / 2);
 
   const renderTab = (index: number) => {
     const route = state.routes[index];
@@ -77,11 +73,7 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
         },
       ]}
       accessibilityRole="tablist">
-      {state.routes.slice(0, half).map((_, i) => renderTab(i))}
-      <View style={styles.micSlot}>
-        <MicButton />
-      </View>
-      {state.routes.slice(half).map((_, i) => renderTab(half + i))}
+      {state.routes.map((_, i) => renderTab(i))}
     </View>
   );
 }
@@ -101,6 +93,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   label: { fontSize: 12 },
-  // Lift the mic so it overlaps the bar's top edge.
-  micSlot: { marginTop: -MIC_SIZE / 2 - 4, alignSelf: 'flex-start' },
 });

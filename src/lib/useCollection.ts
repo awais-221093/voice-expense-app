@@ -12,8 +12,9 @@ interface Snapshot<T> {
 /**
  * Realtime listener for a query. `makeQuery` is rebuilt only when `key` changes;
  * return null to stay idle (e.g. signed out). Loading = no snapshot yet for the current key.
+ * `keepPrevious` keeps showing the old key's data until the new one arrives (e.g. loading more).
  */
-export function useCollection<T>(key: string, makeQuery: () => Query | null) {
+export function useCollection<T>(key: string, makeQuery: () => Query | null, keepPrevious = false) {
   const [snap, setSnap] = useState<Snapshot<T> | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -38,7 +39,7 @@ export function useCollection<T>(key: string, makeQuery: () => Query | null) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, refreshKey]);
 
-  const current = snap?.key === key ? snap : null;
+  const current = keepPrevious || snap?.key === key ? snap : null;
   // A shared empty array keeps `data` referentially stable while loading (safe for memo deps).
   const data: T[] = current?.data ?? EMPTY;
 

@@ -16,7 +16,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, Button, Chip, Segmented } from '@/components/ui';
 import type { ProviderId } from '@/features/llm/types';
 import { setAppLockEnabled, useAppLock } from '@/features/lock/appLock';
-import { useRecorder } from '@/features/recording/RecorderProvider';
 import { ensurePermission, useReminderPrefs } from '@/features/reminder/notifications';
 import { useSettings } from '@/features/settings/store';
 import { setThemeMode, useThemeMode } from '@/features/settings/themeMode';
@@ -24,6 +23,7 @@ import { installedLocales, matchLocale } from '@/features/speech/readiness';
 import { appVersion } from '@/lib/appInfo';
 import { auth } from '@/lib/firebase';
 import { formatPKR } from '@/lib/money';
+import { showToast } from '@/lib/toast';
 import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
 
 const LANGUAGES = [
@@ -92,18 +92,6 @@ export default function ProfileScreen() {
             </AppText>
           </View>
         </Pressable>
-
-        <Section title="Default input">
-          <AppText muted>What the main button does</AppText>
-          <Segmented
-            value={settings.inputMode}
-            onChange={(inputMode) => update({ inputMode })}
-            options={[
-              { value: 'speaking', label: 'Voice' },
-              { value: 'typing', label: 'Keyboard' },
-            ]}
-          />
-        </Section>
 
         <Section title="Spending limits">
           <Pressable
@@ -225,7 +213,7 @@ export default function ProfileScreen() {
             }}
           />
           <AppText variant="small" muted>
-            Expenses only. Shown as a bar on Home; leave empty for no budget.
+            Expenses only. Shown as a bar on Overview; leave empty for no budget.
           </AppText>
         </Section>
 
@@ -261,7 +249,6 @@ export default function ProfileScreen() {
 /** App lock with fingerprint / face / device PIN (this phone only). */
 function LockSection() {
   const enabled = useAppLock((s) => s.enabled);
-  const { showToast } = useRecorder();
   const toggle = async (on: boolean) => {
     const r = await setAppLockEnabled(on);
     if (r === 'no-lock-set')
@@ -291,7 +278,6 @@ const REMINDER_HOURS = [19, 20, 21, 22];
 /** Daily "nothing logged today" reminder. Stored on this phone only (SecureStore). */
 function ReminderSection() {
   const { enabled, hour, set } = useReminderPrefs();
-  const { showToast } = useRecorder();
   const toggle = async (on: boolean) => {
     if (on && !(await ensurePermission().catch(() => false))) {
       showToast({
@@ -403,7 +389,6 @@ function ListEditor({
   const c = useTheme();
   const items = useSettings((s) => s.settings[field]);
   const update = useSettings((s) => s.update);
-  const { showToast } = useRecorder();
   const [draft, setDraft] = useState('');
   const add = () => {
     const v = draft.trim().toLowerCase();

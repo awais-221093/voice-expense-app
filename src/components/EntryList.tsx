@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useCallback, useState, type ReactElement } from 'react';
 import {
   type NativeScrollEvent,
@@ -10,8 +11,8 @@ import {
 
 import { EntryRow } from '@/components/EntryRow';
 import { AppText } from '@/components/ui';
+import { confirmRepeat } from '@/features/entries/actions';
 import type { Entry } from '@/features/entries/types';
-import { useRecorder } from '@/features/recording/RecorderProvider';
 import { formatPKR } from '@/lib/money';
 import { formatDayHeading, localISODate } from '@/lib/time';
 import { spacing, useTheme } from '@/theme';
@@ -24,6 +25,7 @@ interface Section {
 
 /** Entries grouped by local day, newest first, with the day's expense total in the header. */
 export function EntryList({
+  uid,
   entries,
   header,
   footer,
@@ -32,6 +34,7 @@ export function EntryList({
   onScroll,
   scrollEventThrottle,
 }: {
+  uid: string;
   entries: Entry[];
   header?: ReactElement;
   footer?: ReactElement;
@@ -41,7 +44,6 @@ export function EntryList({
   scrollEventThrottle?: number;
 }) {
   const c = useTheme();
-  const { openSheet, repeatEntry } = useRecorder();
   const [refreshing, setRefreshing] = useState(false);
 
   const handleRefresh = useCallback(() => {
@@ -90,8 +92,8 @@ export function EntryList({
       renderItem={({ item }) => (
         <EntryRow
           entry={item}
-          onPress={() => openSheet({ kind: 'edit', entry: item })}
-          onLongPress={() => repeatEntry(item)}
+          onPress={() => router.push({ pathname: '/entry', params: { id: item.id } })}
+          onLongPress={() => confirmRepeat(uid, item)}
         />
       )}
     />
@@ -118,8 +120,7 @@ function groupByDay(entries: Entry[]): Section[] {
 const Separator = () => <View style={styles.separator} />;
 
 const styles = StyleSheet.create({
-  // Extra bottom space: the raised mic overlaps the bottom of the content.
-  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl * 2, flexGrow: 1 },
+  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, flexGrow: 1 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',

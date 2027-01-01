@@ -27,7 +27,7 @@ export function EmptyHome({
           Track money with your voice
         </AppText>
         <AppText muted style={styles.center}>
-          {mode === 'hold' ? 'Hold' : 'Tap'} the mic below and say how you spent or received money.
+          {mode === 'hold' ? 'Hold' : 'Tap'} the mic in Chat and say how you spent or received money.
         </AppText>
       </View>
 

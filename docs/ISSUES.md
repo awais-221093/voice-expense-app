@@ -25,6 +25,8 @@ Status: **open** · **blocked (user)** · **verify (device)** · **closed**. Clo
 | 24 | closed | Three simultaneous loaders (mic icon + toast + Needs Attention card) while processing. | Mic shows icon instead of spinner during understanding; Needs Attention hides the toast-watched command. |
 | 25 | closed | Default source missing for expenses; meaningless STT items not flagged. | Prompt v3: default source is "salary"; schema normaliser enforces it; low-confidence items flagged for review. |
 | 26 | verify (device) | A clean checkout couldn't build: `assets/images/logo.png` (sign-in) was never committed. `datetimepicker` and `react-native-svg` were used but missing from `package.json`, so they were not linked into the APK. Both fixed 2027-01-01. | `npm run prebuild:clean` + rebuild, then open an entry (date picker) and Insights (pie chart). |
+| 27 | verify (device) | Chat screen (DECISIONS #31–#33): keyboard never covers the input, hold-to-talk with the smaller 48 dp mic, live transcript in the text box, retry / manual entry on a failed reply, old notes load on scroll-up. Supersedes #13 (tab-bar mic) and #17, #18 (bottom sheets). | Follow the PR's Verify steps on the phone. |
+| 28 | closed | API keys screen crashed on open: it used the recorder context outside its provider. | Toasts are a store now (`src/lib/toast.ts`), usable from any screen. |
 
 ## Closed
 | # | Issue | Resolution |

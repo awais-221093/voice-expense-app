@@ -112,7 +112,7 @@ function Activity({ uid }: { uid: string }) {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: c.background }]}>
-      <EntryList entries={entries} header={header} empty={empty} onRefresh={refresh} />
+      <EntryList uid={uid} entries={entries} header={header} empty={empty} onRefresh={refresh} />
     </SafeAreaView>
   );
 }

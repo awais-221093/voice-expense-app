@@ -10,21 +10,24 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { useRecorder } from '@/features/recording/RecorderProvider';
-import { useSettings } from '@/features/settings/store';
-import { useTheme } from '@/theme';
+import type { NoteRecorder } from '@/features/recording/useNoteRecorder';
+import { MIN_TOUCH, useTheme } from '@/theme';
 
-export const MIC_SIZE = 64;
-
-/** The raised centre button of the tab bar. Hold or tap per settings; works from every tab. */
-export function MicButton() {
+/** The chat's round button: the mic (hold or tap, per settings), or Send once there is text. */
+export function MicButton({
+  recorder,
+  onSend,
+}: {
+  recorder: NoteRecorder;
+  /** Set when there is text to send. */
+  onSend?: () => void;
+}) {
   const c = useTheme();
-  const { phase, understanding, mode, start, release, stop, typeNote } = useRecorder();
-  const inputMode = useSettings((s) => s.settings.inputMode);
-  const isTypingDefault = inputMode === 'typing';
+  const { phase, mode, start, release, stop } = recorder;
   const reduceMotion = useReducedMotion();
   const pulse = useSharedValue(0);
   const listening = phase === 'listening';
+  const send = phase === 'idle' ? onSend : undefined;
 
   useEffect(() => {
     if (listening && !reduceMotion) {
@@ -36,54 +39,49 @@ export function MicButton() {
   }, [listening, reduceMotion, pulse]);
 
   const ring = useAnimatedStyle(() => ({
-    opacity: 0.2 + pulse.value * 0.3,
-    transform: [{ scale: 1 + pulse.value * 0.35 }],
+    opacity: pulse.value * 0.5,
+    transform: [{ scale: 1 + pulse.value * 0.5 }],
   }));
 
-  const handlers =
-    isTypingDefault && phase === 'idle'
-      ? { onPress: () => typeNote() }
-      : mode === 'hold'
-        ? { onPressIn: start, onPressOut: release }
-        : { onPress: () => (listening ? stop() : phase === 'idle' && start()) };
+  // One Pressable for every state: swapping it mid-press would lose the release of a held mic.
+  const handlers = send
+    ? { onPress: send }
+    : mode === 'hold'
+      ? { onPressIn: start, onPressOut: release }
+      : { onPress: () => (listening ? stop() : phase === 'idle' && start()) };
 
   return (
-    <View style={styles.wrap}>
-      <Animated.View style={[styles.ring, { backgroundColor: c.primary }, ring]} />
+    <View>
+      <Animated.View style={[styles.ring, { backgroundColor: c.danger }, ring]} />
       <Pressable
         {...handlers}
         accessibilityRole="button"
         accessibilityLabel={
-          listening
-            ? 'Recording. Release or tap to finish'
-            : isTypingDefault
-              ? 'Type a money note'
-              : 'Record a money note'
+          send ? 'Send' : listening ? 'Recording. Release or tap to finish' : 'Record a money note'
         }
         accessibilityHint={
-          isTypingDefault && phase === 'idle'
-            ? 'Opens the keyboard to type a note'
+          send
+            ? undefined
             : mode === 'hold'
               ? 'Double tap and hold, say for example: 100 rupees for eggs from salary, then release'
               : 'Double tap, speak, and tap again or pause to finish'
         }
-        accessibilityState={{ busy: understanding }}
-        // Hold-to-talk needs a confident press; presses near the edge of the 64 dp circle missed.
-        hitSlop={14}
+        // Hold-to-talk needs a confident press, and a thumb drifts while speaking.
+        hitSlop={12}
+        pressRetentionOffset={80}
         style={({ pressed }) => [
           styles.circle,
           {
             backgroundColor: listening ? c.danger : c.primary,
-            borderColor: c.surface,
-            transform: [{ scale: pressed || listening ? 1.08 : 1 }],
+            transform: [{ scale: listening ? 1.2 : pressed ? 1.08 : 1 }],
           },
         ]}>
         {phase === 'stopping' ? (
           <ActivityIndicator color={c.primaryText} />
         ) : (
           <MaterialCommunityIcons
-            name={listening ? 'waveform' : isTypingDefault ? 'keyboard-outline' : 'microphone'}
-            size={30}
+            name={send ? 'send' : listening ? 'waveform' : 'microphone'}
+            size={24}
             color={c.primaryText}
           />
         )}
@@ -93,15 +91,12 @@ export function MicButton() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { width: MIC_SIZE + 16, alignItems: 'center', justifyContent: 'center' },
-  ring: { position: 'absolute', width: MIC_SIZE, height: MIC_SIZE, borderRadius: MIC_SIZE / 2 },
+  ring: { ...StyleSheet.absoluteFill, borderRadius: MIN_TOUCH / 2 },
   circle: {
-    width: MIC_SIZE,
-    height: MIC_SIZE,
-    borderRadius: MIC_SIZE / 2,
-    borderWidth: 4,
+    width: MIN_TOUCH,
+    height: MIN_TOUCH,
+    borderRadius: MIN_TOUCH / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 6,
   },
 });
