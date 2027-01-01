@@ -62,7 +62,7 @@ the APK and no backend work. Found by reading the code; nothing was reproduced o
 | S2 | medium | `llm/providers.ts` `callGemini` | The Gemini API key is part of the URL, where proxies and logs can record it. | Send it in the `x-goog-api-key` header. | fixed (`security/gemini-key-header`) |
 | S3 | medium | `app.json` | `allowBackup` is on: the Firestore cache, sign-in session and debug log can leave the phone through Android backup or transfer. | `allowBackup: false` (data is in Firestore anyway). | open |
 | S4 | medium | `app.json` | R8 (rename and strip Java/Kotlin) is only on by template default and unused resources are kept. Class names and file names help someone reading the APK. | Turn both on explicitly, hide source file names, strip log calls. | open |
-| S5 | medium | App lock | With the app lock on, the recent-apps preview and screenshots still show money data. | Block screen capture (`FLAG_SECURE`) while the app lock is on. | open |
+| S5 | medium | App lock | With the app lock on, the recent-apps preview and screenshots still show money data. | Block screen capture (`FLAG_SECURE`) while the app lock is on. | fixed (`security/screen-privacy`) |
 | S6 | low | `AndroidManifest.xml` (generated) | Release APK asks for "draw over other apps" and old storage permissions it never uses. | `blockedPermissions`. | open |
 
 ## Accepted (no change)
