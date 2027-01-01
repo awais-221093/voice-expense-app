@@ -32,6 +32,7 @@ Status: **open** · **blocked (user)** · **verify (device)** · **closed**. Clo
 | 31 | open (user) | Salaries confirmed before 2027-01-01 were rejected by the rules (audit D1), so they are missing from Activity. | Send e.g. "got 50000 salary for december" in Chat for the missing months. |
 | 32 | verify (device) | Ten chat features (2027-01-01) are covered by unit tests only; nothing has run on a phone, and the question / edit prompts haven't been checked against a real AI (no key in `.env`). | Add `GROQ_API_KEY` to `.env` and run `npm run eval`; follow each PR's Verify step on the phone. |
 | 33 | verify (device) | Removing a category's spending limit came back a moment later: the save merged into the stored limits instead of replacing them. Fixed 2027-01-01. | Profile → Spending limits: remove one, leave the screen, come back. |
+| 34 | open (low) | `src/lib/debugLogFile.ts` calls `file.write()` without waiting. It returns a promise in SDK 58, so a failed write (full storage) is not caught by the `try`. Only the saved debug log is affected. | Use `writeSync`. |
 
 ## Closed
 | # | Issue | Resolution |

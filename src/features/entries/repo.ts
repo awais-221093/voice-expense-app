@@ -27,19 +27,21 @@ export async function getEntry(uid: string, id: string): Promise<Entry | null> {
 /** Non-deleted entries once, for a question: every loan, or `from` up to (not including) `to`. */
 export async function findEntries(
   uid: string,
-  what: 'loans' | { from: Date; to: Date },
+  what: 'all' | 'loans' | { from: Date; to: Date },
 ): Promise<Entry[]> {
   const live = where('deleted', '==', false);
   const snap = await getDocs(
-    what === 'loans'
-      ? query(paths.entries(uid), live, where('type', '==', 'loan'))
-      : query(
-          paths.entries(uid),
-          live,
-          where('spentAt', '>=', Timestamp.fromDate(what.from)),
-          where('spentAt', '<', Timestamp.fromDate(what.to)),
-          orderBy('spentAt', 'desc'),
-        ),
+    what === 'all'
+      ? query(paths.entries(uid), live)
+      : what === 'loans'
+        ? query(paths.entries(uid), live, where('type', '==', 'loan'))
+        : query(
+            paths.entries(uid),
+            live,
+            where('spentAt', '>=', Timestamp.fromDate(what.from)),
+            where('spentAt', '<', Timestamp.fromDate(what.to)),
+            orderBy('spentAt', 'desc'),
+          ),
   );
   return snap.docs.map((d) => d.data() as Entry);
 }

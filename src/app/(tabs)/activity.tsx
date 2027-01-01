@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EntryList } from '@/components/EntryList';
+import { ExportHeader } from '@/components/ExportHeader';
 import { MonthSwitcher } from '@/components/MonthSwitcher';
 import { SkeletonRows } from '@/components/SkeletonRows';
 import { AppText, Button, Chip } from '@/components/ui';
@@ -18,7 +19,7 @@ import type { Entry } from '@/features/entries/types';
 import type { EntryFilter } from '@/features/llm/assistant';
 import { auth } from '@/lib/firebase';
 import { formatPKR } from '@/lib/money';
-import { addMonths, parseISODate, startOfMonth } from '@/lib/time';
+import { addMonths, localISODate, parseISODate, startOfMonth } from '@/lib/time';
 import { useNow } from '@/lib/useNow';
 import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
 
@@ -90,7 +91,11 @@ function Activity({ uid }: { uid: string }) {
 
   const header = (
     <View style={styles.header}>
-      <AppText variant="title">Activity</AppText>
+      <ExportHeader
+        uid={uid}
+        entries={entries}
+        period={answer ? `${answer.from}-to-${answer.to}` : localISODate(month).slice(0, 7)}
+      />
       {answer ? (
         <View style={styles.answer}>
           <AppText variant="bodyStrong" style={styles.answerText}>
