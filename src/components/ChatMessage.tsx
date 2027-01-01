@@ -78,6 +78,19 @@ export function ChatMessage({
             <EntryLine key={e.id} uid={uid} entry={e} />
           ),
         )}
+        {/* One tap added it, so one tap takes it back. */}
+        {announce && command.preset && live.length > 0 && (
+          <Action
+            title="Undo"
+            onPress={() =>
+              setEntriesDeleted(
+                uid,
+                live.map((e) => e.id),
+                true,
+              )
+            }
+          />
+        )}
         {command.reply && <EditedEntry uid={uid} edit={command.reply} />}
         {reply.state === 'ask' && onAddAmount && (
           <Action title="Add amount" onPress={onAddAmount} />

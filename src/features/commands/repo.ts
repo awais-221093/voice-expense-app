@@ -25,7 +25,7 @@ export function createCommand(
   uid: string,
   transcript: string,
   meta: Omit<Command['meta'], 'appVersion'>,
-  extra: Pick<Command, 'replyTo'> = {},
+  extra: Pick<Command, 'replyTo' | 'preset'> = {},
 ): string {
   const ref = doc(paths.commands(uid));
   const now = Timestamp.now();

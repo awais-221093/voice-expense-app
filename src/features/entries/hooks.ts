@@ -35,6 +35,18 @@ export function useMonthEntries(uid: string | null, monthStart: Date) {
   );
 }
 
+/** Non-deleted entries dated `from` or later (same index). */
+export function useEntriesFrom(uid: string, from: Date) {
+  return useCollection<Entry>(`from:${uid}:${from.getTime()}`, () =>
+    query(
+      paths.entries(uid),
+      where('deleted', '==', false),
+      where('spentAt', '>=', Timestamp.fromDate(from)),
+      orderBy('spentAt', 'desc'),
+    ),
+  );
+}
+
 /** The most recently created entry (deleted or not): "was anything logged today?" for the reminder. */
 export function useLatestEntry(uid: string | null) {
   return useCollection<Entry>(`latest:${uid}`, () =>

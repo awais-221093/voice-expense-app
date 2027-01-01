@@ -55,8 +55,8 @@ export function replyTo(cmd: Command, entries: Entry[], online: boolean, now: Da
 }
 
 /** Where the newest expense leaves you, e.g. "Today ₨ 850 · ₨ 4,200 left this month". */
-export function totalsLine(monthEntries: Entry[], budget: number | null, now: Date): string {
-  const { today, month } = expenseTotals(monthEntries, now);
+export function totalsLine(entries: Entry[], budget: number | null, now: Date): string {
+  const { today, month } = expenseTotals(entries, now);
   const rest =
     budget === null
       ? `This month ${formatPKR(month)}`
