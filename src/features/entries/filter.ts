@@ -1,7 +1,7 @@
 // Which entries a question is about, and how to say it. Pure, tested in Node.
 import type { EntryFilter } from '@/features/llm/assistant';
 import { DIRECTIONS, ENTRY_TYPES } from '@/features/llm/types';
-import { localISODate, parseISODate } from '@/lib/time';
+import { isISODate, localISODate, parseISODate } from '@/lib/time';
 
 import type { Entry } from './types';
 
@@ -69,11 +69,9 @@ export function formatPeriod(from: string, to: string): string {
   return `${fmt(a, short)} – ${fmt(b, short)}`;
 }
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
-
 /** Route params → filter. Params can come from any link, so odd values are ignored. */
 export function filterFromParams(p: Partial<Record<keyof EntryFilter, string>>) {
-  if (!p.from || !p.to || !ISO.test(p.from) || !ISO.test(p.to)) return null;
+  if (!isISODate(p.from) || !isISODate(p.to)) return null;
   return {
     type: ENTRY_TYPES.find((t) => t === p.type) ?? null,
     direction: DIRECTIONS.find((d) => d === p.direction) ?? null,

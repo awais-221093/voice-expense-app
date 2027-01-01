@@ -27,8 +27,10 @@ export function createCommand(
   transcript: string,
   meta: Omit<Command['meta'], 'appVersion'>,
   extra: Pick<Command, 'replyTo' | 'preset'> = {},
+  /** A fixed id makes sending it twice harmless. */
+  id?: string,
 ): string {
-  const ref = doc(paths.commands(uid));
+  const ref = id ? paths.command(uid, id) : doc(paths.commands(uid));
   const now = Timestamp.now();
   const data: Command = {
     id: ref.id,
@@ -80,6 +82,7 @@ export function commitProcessingResult(
       id: entryIds[i],
       commandId: cmd.id,
       ...fields,
+      ...(e.recurringId && { recurringId: e.recurringId }),
       currency: 'PKR',
       needsReview: e.needsReview,
       reviewReason: e.reviewReason,

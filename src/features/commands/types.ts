@@ -16,8 +16,11 @@ export interface LlmAttempt {
   usage?: TokenUsage | null;
 }
 
-/** A ready-made entry, dated when the message is sent. */
-export type Preset = Omit<EntryFields, 'spentAt'>;
+/** A ready-made entry, dated when the message is sent unless `date` ("YYYY-MM-DD") says otherwise. */
+export type Preset = Omit<EntryFields, 'spentAt'> & {
+  date?: string | null;
+  recurringId?: string | null;
+};
 
 /** The message changed an entry. `before` and `after` hold the same fields, so it can be undone. */
 export interface EditReply {

@@ -56,13 +56,13 @@ const done = (cmd: NoteText): CommandPlan => ({
   entries: [],
 });
 
-const presetPlan = (cmd: NoteText, preset: Preset): CommandPlan => ({
+const presetPlan = (cmd: NoteText, { date, ...preset }: Preset): CommandPlan => ({
   ...done(cmd),
   entries: [
     {
       ...preset,
       person: preset.person ?? null,
-      spentAt: null,
+      spentAt: date ?? null,
       confidence: null,
       issues: [],
       needsReview: false,

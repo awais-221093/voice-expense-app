@@ -10,6 +10,7 @@ import {
   PROVIDER_IDS,
   type ProviderId,
 } from '@/features/llm/types';
+import type { Repeat } from '@/features/repeats/plan';
 import { logOnFail } from '@/lib/debugLog';
 import { paths } from '@/lib/firebase';
 
@@ -32,6 +33,8 @@ export interface AppSettings {
   monthlySalary: number | null;
   /** YYYY-MM of the last month the user confirmed salary arrived. */
   lastSalaryConfirmedMonth: string | null;
+  /** Repeating entries by id. Save them with `saveItem`. */
+  recurring: Record<string, Repeat>;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -48,6 +51,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   categoryLimits: {},
   monthlySalary: null,
   lastSalaryConfirmedMonth: null,
+  recurring: {},
 };
 
 type Keys = Record<ProviderId, string | null>;
@@ -62,6 +66,8 @@ interface SettingsState {
   /** Bumped when a key or model changes; the queue re-runs failed commands once per bump. */
   llmConfigVersion: number;
   update: (patch: Partial<AppSettings>) => void;
+  /** Saves one item of a map, so two phones changing different items don't undo each other. */
+  saveItem: (field: 'recurring', item: Repeat) => void;
   setKey: (provider: ProviderId, key: string) => Promise<void>;
 }
 
@@ -87,6 +93,17 @@ export const useSettings = create<SettingsState>()((set, get) => ({
     setDoc(paths.settings(uid), patch, { mergeFields: Object.keys(patch) }).catch(
       logOnFail('save settings'),
     );
+  },
+
+  saveItem: (field, item) => {
+    const { uid, settings } = get();
+    if (!uid) return;
+    set({ settings: { ...settings, [field]: { ...settings[field], [item.id]: item } } });
+    setDoc(
+      paths.settings(uid),
+      { [field]: { [item.id]: item } },
+      { mergeFields: [`${field}.${item.id}`] },
+    ).catch(logOnFail('save settings item'));
   },
 
   setKey: async (provider, key) => {
