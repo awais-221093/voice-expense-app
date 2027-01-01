@@ -5,8 +5,8 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Chip } from '@/components/ui';
 import type { Reply } from '@/features/chat/reply';
-import { requeueCommand } from '@/features/commands/repo';
-import type { Command, EditReply } from '@/features/commands/types';
+import { chooseEdit, requeueCommand } from '@/features/commands/repo';
+import type { ChooseReply, Command, EditReply } from '@/features/commands/types';
 import { describeEntry } from '@/features/entries/actions';
 import { useEntry } from '@/features/entries/hooks';
 import { matchesPatch } from '@/features/entries/patch';
@@ -14,7 +14,7 @@ import { patchEntry, setEntriesDeleted } from '@/features/entries/repo';
 import type { Entry } from '@/features/entries/types';
 import type { EntryFilter } from '@/features/llm/assistant';
 import { useSettings } from '@/features/settings/store';
-import { formatTime } from '@/lib/time';
+import { formatDayHeading, formatTime } from '@/lib/time';
 import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
 
 const openEntry = (id: string) => router.push({ pathname: '/entry', params: { id } });
@@ -106,6 +106,10 @@ export function ChatMessage({
           />
         )}
         {command.reply?.kind === 'edit' && <EditedEntry uid={uid} edit={command.reply} />}
+        {command.reply?.kind === 'choose' &&
+          command.reply.options.map((o) => (
+            <Choice key={o.entryId} uid={uid} commandId={command.id} option={o} />
+          ))}
         {reply.lines?.map((l) => (
           <AppText key={l}>{l}</AppText>
         ))}
@@ -202,7 +206,13 @@ function EditedEntry({ uid, edit }: { uid: string; edit: EditReply }) {
   if (!entry) return null;
   return (
     <>
-      <EntryLine uid={uid} entry={entry} />
+      {entry.deleted ? (
+        <AppText muted style={styles.deleted}>
+          {describeEntry(entry)}
+        </AppText>
+      ) : (
+        <EntryLine uid={uid} entry={entry} />
+      )}
       {matchesPatch(entry, edit.after) ? (
         <Action title="Undo" onPress={() => patchEntry(uid, entry.id, edit.before)} />
       ) : (
@@ -213,6 +223,32 @@ function EditedEntry({ uid, edit }: { uid: string; edit: EditReply }) {
         )
       )}
     </>
+  );
+}
+
+/** One of several entries a correction could mean. */
+function Choice({
+  uid,
+  commandId,
+  option,
+}: {
+  uid: string;
+  commandId: string;
+  option: ChooseReply['options'][number];
+}) {
+  const c = useTheme();
+  const [entry] = useEntry(uid, option.entryId).data;
+  if (!entry || entry.deleted) return null;
+  return (
+    <Pressable
+      onPress={() => chooseEdit(uid, commandId, entry, option.after)}
+      accessibilityRole="button"
+      accessibilityHint={option.after.deleted ? 'Deletes this one' : 'Changes this one'}
+      style={[styles.choice, { borderColor: c.border }]}>
+      <AppText color={c.primary}>
+        {describeEntry(entry)} · {formatDayHeading(entry.spentAt.toDate())}
+      </AppText>
+    </Pressable>
   );
 }
 
@@ -301,6 +337,13 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.md,
     paddingVertical: spacing.sm,
+  },
+  choice: {
+    minHeight: MIN_TOUCH,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
   },
   deleted: { textDecorationLine: 'line-through' },
   flex: { flexShrink: 1, flexGrow: 1 },
