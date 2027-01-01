@@ -1,11 +1,13 @@
 /**
- * Runs the fixtures against Groq and/or OpenRouter using the app's real prompt, schema and client.
- *   npm run eval [-- --provider groq|openrouter] [-- --only N]
+ * Runs the fixtures against each provider with a key, using the app's real prompts, schemas and client:
+ * notes (fixtures.json) and questions (assistant.json).
+ *   npm run eval [-- --provider groq|openrouter] [-- --only N] [-- --suite notes|assistant]
  * Keys come from .env (GROQ_API_KEY, OPENROUTER_API_KEY). Pass target: ≥ 90 % per provider.
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { askAssistant } from '../../src/features/llm/assistant';
 import { extractEntries } from '../../src/features/llm/extract';
 import {
   DEFAULT_CATEGORIES,
@@ -32,6 +34,17 @@ interface FixtureFile {
   now: string;
   timeZone: string;
   fixtures: { id: number; transcript: string; expected: Expected[] }[];
+}
+
+interface AssistantFile {
+  now: string;
+  timeZone: string;
+  fixtures: {
+    id: number;
+    message: string;
+    /** Only the fields given are checked. */
+    expected: { intent: string; question?: Record<string, string | null> };
+  }[];
 }
 
 loadDotEnv(join(process.cwd(), '.env'));
@@ -64,6 +77,47 @@ const providers = PROVIDER_IDS.filter(
   (p) => (!requested || p === requested) && process.env[keyEnv[p]],
 );
 
+const suite = argValue('suite');
+
+async function runAssistant(provider: ProviderId, model: string) {
+  const file: AssistantFile = JSON.parse(readFileSync(join(__dirname, 'assistant.json'), 'utf8'));
+  const list = file.fixtures.slice(0, only);
+  console.log(`\n=== ${provider} · ${model} · ${list.length} questions ===`);
+  let passed = 0;
+  for (const fx of list) {
+    const { outcome } = await askAssistant(
+      {
+        transcript: fx.message,
+        knownSources: DEFAULT_KNOWN_SOURCES,
+        categories: DEFAULT_CATEGORIES,
+        nowISO: file.now,
+        timeZone: file.timeZone,
+      },
+      [{ id: provider, apiKey: process.env[keyEnv[provider]]!, model }],
+    );
+    const problems: string[] = [];
+    if (outcome.kind !== 'parsed') problems.push(`${outcome.kind}: ${outcome.reason}`);
+    else {
+      const got = outcome.value;
+      if (got.intent !== fx.expected.intent)
+        problems.push(`intent: expected ${fx.expected.intent}, got ${got.intent}`);
+      const fields: Record<string, unknown> = 'question' in got ? { ...got.question } : {};
+      for (const [k, want] of Object.entries(fx.expected.question ?? {}))
+        if (fields[k] !== want)
+          problems.push(`${k}: expected ${JSON.stringify(want)}, got ${JSON.stringify(fields[k])}`);
+    }
+    if (!problems.length) passed++;
+    console.log(
+      `${problems.length ? 'FAIL' : 'pass'} #${String(fx.id).padStart(2)}  ${fx.message}`,
+    );
+    problems.forEach((p) => console.log(`        - ${p}`));
+  }
+  const pct = Math.round((passed / list.length) * 100);
+  console.log(
+    `\n${provider}: ${passed}/${list.length} questions passed (${pct}%) ${pct >= 90 ? '✓' : '✗ below 90%'}`,
+  );
+}
+
 async function main() {
   if (!providers.length) {
     console.error('No provider key found. Add GROQ_API_KEY / OPENROUTER_API_KEY to .env');
@@ -71,6 +125,8 @@ async function main() {
   }
   for (const provider of providers) {
     const model = process.env[modelEnv[provider]] || DEFAULT_MODELS[provider];
+    if (suite !== 'notes') await runAssistant(provider, model);
+    if (suite === 'assistant') continue;
     console.log(`\n=== ${provider} · ${model} · ${fixtures.length} fixtures ===`);
     let passed = 0;
     for (const fx of fixtures) {
