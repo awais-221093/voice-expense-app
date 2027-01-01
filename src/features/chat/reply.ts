@@ -7,19 +7,36 @@ import { formatPKR } from '@/lib/money';
 
 export interface Reply {
   /** ask = saved, but the amount is missing and the app is asking for it. */
-  state: 'pending' | 'saved' | 'ask' | 'review' | 'failed';
+  state: 'pending' | 'saved' | 'ask' | 'answer' | 'review' | 'failed';
   title: string;
   detail?: string;
+  lines?: string[];
   /** The fix is in Profile (API key, model name), not in the note. */
   setupProblem?: boolean;
 }
+
+const HELP = [
+  '“How much did I spend on food this month?”',
+  '“How much does Ali owe me?”',
+  '“When did I last buy medicine?”',
+];
 
 /** The question for an entry without an amount. */
 export const askAmount = (e: Entry) => `How much for ${e.description ?? 'it'}?`;
 
 /** `entries` = every entry of this command, deleted ones included. */
 export function replyTo(cmd: Command, entries: Entry[], online: boolean, now: Date): Reply {
-  if (cmd.reply) return { state: 'saved', title: 'Amount added' };
+  const r = cmd.reply;
+  if (r?.kind === 'edit') return { state: 'saved', title: 'Amount added' };
+  if (r?.kind === 'answer')
+    return { state: 'answer', title: r.title, detail: r.detail, lines: r.lines };
+  if (r?.kind === 'help')
+    return {
+      state: 'answer',
+      title: "I didn't understand that",
+      detail: 'Try asking:',
+      lines: HELP,
+    };
   const live = entries.filter((e) => !e.deleted);
   if (cmd.entryIds.length) {
     if (entries.length && !live.length) return { state: 'saved', title: 'Record deleted' };

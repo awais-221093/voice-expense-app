@@ -1,6 +1,7 @@
 import type { Timestamp } from '@react-native-firebase/firestore';
 
 import type { EntryFields, EntryPatch } from '@/features/entries/types';
+import type { EntryFilter } from '@/features/llm/assistant';
 import type { ProviderId, TokenUsage } from '@/features/llm/types';
 
 export type CommandStatus = 'pending' | 'ok' | 'needs_review' | 'failed';
@@ -26,8 +27,24 @@ export interface EditReply {
   after: EntryPatch;
 }
 
+/** The answer to a question, as it was when asked. */
+export interface AnswerReply {
+  kind: 'answer';
+  title: string;
+  /** What was counted, e.g. "Spending · food · 1–12 January 2027". */
+  detail: string;
+  lines: string[];
+  /** The entries behind it, for Activity; null when there is nothing to show. */
+  filter: EntryFilter | null;
+}
+
+/** It looked like a question, but nobody could tell which one. */
+export interface HelpReply {
+  kind: 'help';
+}
+
 /** A reply that can't be worked out later from the entries. */
-export type StoredReply = EditReply;
+export type StoredReply = EditReply | AnswerReply | HelpReply;
 
 /** users/{uid}/commands/{id} — see docs/DATA_MODEL.md */
 export interface Command {

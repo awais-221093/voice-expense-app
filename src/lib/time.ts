@@ -26,6 +26,12 @@ export function startOfMonth(d = new Date()): Date {
   return new Date(d.getFullYear(), d.getMonth(), 1);
 }
 
+/** "YYYY-MM-DD" → the start of that local day. */
+export function parseISODate(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
 /** A "YYYY-MM-DD" date said by the user, at the same clock time as `timeOf` (keeps ordering natural). */
 export function dateWithTimeOf(isoDate: string, timeOf: Date): Date {
   const [y, m, d] = isoDate.split('-').map(Number);

@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
 
-import { getEntry } from '@/features/entries/repo';
+import { findEntries, getEntry } from '@/features/entries/repo';
 import type { ProviderConfig } from '@/features/llm/ask';
 import { PROVIDER_IDS, type ProviderId } from '@/features/llm/types';
 import { getSettingsSnapshot, useSettings } from '@/features/settings/store';
@@ -39,11 +39,14 @@ async function processCommand(uid: string, cmd: Command) {
     categories: settings.categories,
     timeZone: deviceTimeZone(),
     providers,
+    monthlyBudget: settings.monthlyBudget,
+    categoryLimits: settings.categoryLimits,
+    loadEntries: (what) => findEntries(uid, what),
     target: cmd.replyTo ? await getEntry(uid, cmd.replyTo) : null,
   });
   log.info(
     `command ${cmd.id} → ${plan.status}`,
-    plan.statusReason ?? `${plan.entries.length} entries`,
+    plan.statusReason ?? plan.reply?.kind ?? `${plan.entries.length} entries`,
   );
   // Per-attempt token counts for the debug screen (cost / prompt-size checks).
   for (const a of attempts) {
