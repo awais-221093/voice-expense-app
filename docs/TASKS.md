@@ -51,6 +51,11 @@ Owner: **A** = agent (code), **U** = user (installs, console, phone).
 - [x] A  Chat tab, derived replies, details screen, Overview tab
 - [ ] U  `npm run prebuild:clean` + rebuild (date picker and svg are now linked), then check on device (ISSUES #26, #27)
 
+## Audit 2 (user request 2027-01-01)
+- [x] A  D1–D6 and S1–S6 fixed (#199–#205)
+- [ ] U  Create the release keystore (COMMANDS §10)
+- [ ] U  Build the APK and check it on the phone (ISSUES #30)
+
 ## Phase 5 — Polish
 - [x] A  App icon + splash artwork (talking coin, `npm run icons`)
 - [~] A  Onboarding: first-run permission + model check flow review (speech setup opens once on first run)

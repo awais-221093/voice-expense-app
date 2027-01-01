@@ -60,6 +60,7 @@
       ],
       "./plugins/withRecordShortcut",
       "./plugins/withNoBackup",
+      "./plugins/withReleaseSigning",
       [
         "expo-notifications",
         {

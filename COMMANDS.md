@@ -168,8 +168,8 @@ npm run prebuild:clean                         # then rebuild (§4); uninstall f
 
 ## 9. Standalone APK (install without the dev server)
 
-A release APK with the JS bundled in: it runs without Metro or the PC. It is signed with the debug key
-(fine for your own phone; Play Store would need a real keystore). Builds `armeabi-v7a` + `arm64-v8a`
+A release APK with the JS bundled in: it runs without Metro or the PC. It is signed with your
+own keystore when one is set up (§10), otherwise with the public debug key (the build prints a warning). Builds `armeabi-v7a` + `arm64-v8a`
 (covers all real phones, including 32-bit Go Edition devices like Redmi A3).
 
 ```powershell
@@ -180,4 +180,31 @@ npm run apk:install    # installs it on the USB phone (adb install -r)
 
 The APK is `android\app\build\outputs\apk\release\app-release.apk`. Instead of `apk:install` you can copy it
 to the phone and open it (allow "Install unknown apps" for your file manager). It replaces the dev build
-(same package and key).
+when both use the same key; with your own keystore (§10), uninstall the other build first.
+
+## 10. Release keystore (once, recommended)
+
+Without it, release APKs use React Native's public debug key, and anyone could make a modified APK that
+installs over yours. Run this once (it asks for a password; use the same one for store and key):
+
+```powershell
+keytool -genkeypair -v -storetype PKCS12 -keystore "$HOME\voice-expense-release.jks" -alias voice-expense -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Then add these lines to `C:\Users\<you>\.gradle\gradle.properties` (never to the repo), with your password:
+
+```properties
+VOICE_EXPENSE_STORE_FILE=C:/Users/<you>/voice-expense-release.jks
+VOICE_EXPENSE_STORE_PASSWORD=<password>
+VOICE_EXPENSE_KEY_ALIAS=voice-expense
+VOICE_EXPENSE_KEY_PASSWORD=<password>
+```
+
+```powershell
+adb uninstall com.voiceexpense.app     # once: the key changed. Open the old app online first so everything syncs
+npm run apk
+npm run apk:install
+```
+
+Back up the `.jks` file and the password somewhere safe: without them you can't update an installed app.
+API keys, app lock and reminder settings live on the phone, so enter them again after the uninstall.
