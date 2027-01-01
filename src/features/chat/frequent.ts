@@ -22,7 +22,7 @@ export function frequentNotes(entries: Entry[]): QuickNote[] {
     // A loan is a promise to someone, not a habit.
     if (e.deleted || e.amount === null || !e.description || e.type === 'loan') continue;
     // The app already asks about these on their day.
-    if (e.recurringId) continue;
+    if (e.recurringId || e.type === 'committee') continue;
     const key = [e.type, e.direction, e.amount, e.description.toLowerCase(), e.source].join('|');
     const g = groups.get(key);
     if (!g) groups.set(key, { times: 1, newest: e });

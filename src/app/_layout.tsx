@@ -46,6 +46,8 @@ export default function RootLayout() {
             <Stack.Screen name="entry" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="repeats" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="repeat" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="committees" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="committee" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="speech-setup" options={{ presentation: 'modal' }} />
             <Stack.Screen name="debug" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="record" options={{ animation: 'none' }} />
@@ -67,7 +69,7 @@ function AppRuntime({ uid }: { uid: string }) {
   const open = useOpenCommands(uid);
   useProcessingQueue(uid, open.data);
   useReminderRuntime(uid);
-  useRepeatRuntime();
+  useRepeatRuntime(uid);
   useLimitAlerts(uid);
   return null;
 }

@@ -8,11 +8,12 @@ import { AppText, Chip } from '@/components/ui';
 import type { Reply } from '@/features/chat/reply';
 import { chooseEdit, requeueCommand } from '@/features/commands/repo';
 import type { ChooseReply, Command, EditReply } from '@/features/commands/types';
+import { activeCommittees } from '@/features/committees/plan';
 import { describeEntry, openInActivity } from '@/features/entries/actions';
 import { useEntry } from '@/features/entries/hooks';
 import { matchesPatch } from '@/features/entries/patch';
 import { patchEntry, setEntriesDeleted } from '@/features/entries/repo';
-import type { Entry } from '@/features/entries/types';
+import type { Entry, EntryPatch } from '@/features/entries/types';
 import { useSettings } from '@/features/settings/store';
 import { formatDayHeading, formatTime } from '@/lib/time';
 import { MIN_TOUCH, radius, spacing, useTheme } from '@/theme';
@@ -184,12 +185,44 @@ function Choice({
   );
 }
 
-/** One saved entry: tap it for the details, or its category chip to fix just that. */
+/** What the chip on an entry changes: an expense's category, or which committee an instalment is for. */
+function useEntryChoice(entry: Entry) {
+  const categories = useSettings((s) => s.settings.categories);
+  const saved = useSettings((s) => s.settings.committees);
+  if (entry.type === 'expense') {
+    const current = entry.category ?? 'other';
+    return {
+      name: 'Category',
+      label: current,
+      options: categories.map((cat) => ({
+        label: cat,
+        selected: cat === current,
+        patch: { category: cat } as EntryPatch,
+      })),
+    };
+  }
+  const committees = activeCommittees(saved);
+  if (entry.type !== 'committee' || !committees.length) return null;
+  const current = committees.find((k) => k.id === entry.committeeId);
+  return {
+    name: 'Committee',
+    label: current?.name ?? 'which one?',
+    options: [
+      ...committees.map((k) => ({
+        label: k.name,
+        selected: k.id === current?.id,
+        patch: { committeeId: k.id } as EntryPatch,
+      })),
+      { label: 'none of these', selected: false, patch: { committeeId: null } as EntryPatch },
+    ],
+  };
+}
+
+/** One saved entry: tap it for the details, or its chip to fix just that. */
 function EntryLine({ uid, entry }: { uid: string; entry: Entry }) {
   const c = useTheme();
-  const categories = useSettings((s) => s.settings.categories);
   const [picking, setPicking] = useState(false);
-  const category = entry.category ?? 'other';
+  const choice = useEntryChoice(entry);
 
   return (
     <View>
@@ -201,29 +234,26 @@ function EntryLine({ uid, entry }: { uid: string; entry: Entry }) {
           hitSlop={{ top: 8, bottom: 8 }}
           style={[styles.line, styles.flex]}>
           <AppText style={styles.flex}>{describeEntry(entry)}</AppText>
-          {/* Categories only count for expenses. */}
-          {entry.type !== 'expense' && (
-            <MaterialCommunityIcons name="chevron-right" size={20} color={c.textMuted} />
-          )}
+          {!choice && <MaterialCommunityIcons name="chevron-right" size={20} color={c.textMuted} />}
         </Pressable>
-        {entry.type === 'expense' && (
+        {choice && (
           <Chip
-            label={`${category} ${picking ? '▴' : '▾'}`}
+            label={`${choice.label} ${picking ? '▴' : '▾'}`}
             onPress={() => setPicking(!picking)}
-            accessibilityLabel={`Category: ${category}`}
-            accessibilityHint={picking ? 'Closes the list' : 'Change the category'}
+            accessibilityLabel={`${choice.name}: ${choice.label}`}
+            accessibilityHint={picking ? 'Closes the list' : 'Changes it'}
           />
         )}
       </View>
-      {picking && (
+      {picking && choice && (
         <View style={styles.categories}>
-          {categories.map((cat) => (
+          {choice.options.map((o, i) => (
             <Chip
-              key={cat}
-              label={cat}
-              selected={cat === category}
+              key={`${i}-${o.label}`}
+              label={o.label}
+              selected={o.selected}
               onPress={() => {
-                if (cat !== category) patchEntry(uid, entry.id, { category: cat });
+                if (!o.selected) patchEntry(uid, entry.id, o.patch);
                 setPicking(false);
               }}
             />

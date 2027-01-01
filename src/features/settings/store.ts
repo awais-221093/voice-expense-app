@@ -10,6 +10,7 @@ import {
   PROVIDER_IDS,
   type ProviderId,
 } from '@/features/llm/types';
+import type { Committee } from '@/features/committees/plan';
 import type { Repeat } from '@/features/repeats/plan';
 import { logOnFail } from '@/lib/debugLog';
 import { paths } from '@/lib/firebase';
@@ -35,6 +36,8 @@ export interface AppSettings {
   lastSalaryConfirmedMonth: string | null;
   /** Repeating entries by id. Save them with `saveItem`. */
   recurring: Record<string, Repeat>;
+  /** Committees by id. Save them with `saveItem`. */
+  committees: Record<string, Committee>;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -52,6 +55,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   monthlySalary: null,
   lastSalaryConfirmedMonth: null,
   recurring: {},
+  committees: {},
 };
 
 type Keys = Record<ProviderId, string | null>;
@@ -67,7 +71,7 @@ interface SettingsState {
   llmConfigVersion: number;
   update: (patch: Partial<AppSettings>) => void;
   /** Saves one item of a map, so two phones changing different items don't undo each other. */
-  saveItem: (field: 'recurring', item: Repeat) => void;
+  saveItem: <F extends 'recurring' | 'committees'>(field: F, item: AppSettings[F][string]) => void;
   setKey: (provider: ProviderId, key: string) => Promise<void>;
 }
 

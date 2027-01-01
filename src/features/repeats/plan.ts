@@ -14,6 +14,10 @@ export interface Repeat {
   handledUntil: string | null;
   /** false = stopped. Kept, because entries point to it. */
   active: boolean;
+  /** Ends after this many (committees). */
+  times?: number;
+  /** Set when it is a committee's instalment (see `committeeRepeat`). */
+  committeeId?: string;
 }
 
 /** The part of an entry that repeats. */
@@ -44,18 +48,24 @@ function occurrence({ start, every }: Repeat, n: number): string {
   return localISODate(new Date(d.getFullYear(), d.getMonth() + n, Math.min(d.getDate(), lastDay)));
 }
 
-/** The next `count` days that were not added or skipped yet, oldest first (so missed ones come first). */
-export function nextDue(r: Repeat, now: Date, count = 1): string[] {
+/**
+ * The next `count` days that were not added or skipped yet, oldest first (so missed ones come
+ * first). `paid` = how many are paid already, also when told by voice. Fewer when it ends.
+ */
+export function nextDue(r: Repeat, now: Date, count = 1, paid = 0): string[] {
   const oldest = localISODate(
     new Date(now.getFullYear(), now.getMonth(), now.getDate() - LOOK_BACK_DAYS),
   );
   const days: string[] = [];
-  for (let n = 0; days.length < count; n++) {
+  for (let n = paid; days.length < count && n < (r.times ?? Infinity); n++) {
     const day = occurrence(r, n);
     if (day >= oldest && day > (r.handledUntil ?? '')) days.push(day);
   }
   return days;
 }
+
+/** Repeat id → how many are paid already. */
+type Paid = Record<string, number>;
 
 export interface Due {
   repeat: Repeat;
@@ -63,11 +73,11 @@ export interface Due {
 }
 
 /** What to ask about now: one at a time, the oldest first. */
-export function dueNow(repeats: Repeat[], now: Date): Due | undefined {
+export function dueNow(repeats: Repeat[], now: Date, paid: Paid = {}): Due | undefined {
   const today = localISODate(now);
   return repeats
-    .map((repeat) => ({ repeat, day: nextDue(repeat, now)[0] }))
-    .filter((d) => d.day <= today)
+    .map((repeat) => ({ repeat, day: nextDue(repeat, now, 1, paid[repeat.id])[0] }))
+    .filter((d) => d.day && d.day <= today)
     .sort((a, b) =>
       a.day === b.day ? (a.repeat.id < b.repeat.id ? -1 : 1) : a.day < b.day ? -1 : 1,
     )[0];
@@ -76,9 +86,9 @@ export function dueNow(repeats: Repeat[], now: Date): Due | undefined {
 const NOTIFY_HOUR = 9;
 
 /** One notification per due day, for the next two of each (rescheduled whenever the app opens). */
-export function planNotifications(repeats: Repeat[], now: Date) {
+export function planNotifications(repeats: Repeat[], now: Date, paid: Paid = {}) {
   return repeats.flatMap((r) =>
-    nextDue(r, now, 4)
+    nextDue(r, now, 4, paid[r.id])
       .map((day) => {
         const date = parseISODate(day);
         date.setHours(NOTIFY_HOUR);

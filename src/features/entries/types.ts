@@ -21,6 +21,8 @@ export interface Entry extends EntryFields {
   commandId: string | null;
   /** The repeating entry it came from (settings/app → recurring). */
   recurringId?: string | null;
+  /** The committee an instalment or payout belongs to (settings/app → committees). */
+  committeeId?: string | null;
   currency: 'PKR';
   needsReview: boolean;
   reviewReason: string | null;
@@ -35,5 +37,5 @@ export interface Entry extends EntryFields {
 
 /** A change to some fields of an entry. */
 export type EntryPatch = Partial<
-  EntryFields & Pick<Entry, 'needsReview' | 'reviewReason' | 'deleted'>
+  EntryFields & Pick<Entry, 'needsReview' | 'reviewReason' | 'deleted' | 'committeeId'>
 >;

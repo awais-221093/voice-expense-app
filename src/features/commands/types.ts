@@ -20,6 +20,7 @@ export interface LlmAttempt {
 export type Preset = Omit<EntryFields, 'spentAt'> & {
   date?: string | null;
   recurringId?: string | null;
+  committeeId?: string | null;
 };
 
 /** The message changed an entry. `before` and `after` hold the same fields, so it can be undone. */

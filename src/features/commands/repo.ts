@@ -83,6 +83,7 @@ export function commitProcessingResult(
       commandId: cmd.id,
       ...fields,
       ...(e.recurringId && { recurringId: e.recurringId }),
+      ...(e.committeeId && { committeeId: e.committeeId }),
       currency: 'PKR',
       needsReview: e.needsReview,
       reviewReason: e.reviewReason,

@@ -7,7 +7,6 @@ This file must always exist, even when the queue is empty.
 
 | # | Task | Plan | Branch | Status |
 |---|---|---|---|---|
-| 10 | Committee tracker | [plan](plans/CHAT_FEATURES_PLAN.md) | `feat/committee-tracker` | planned |
 | 11 | Export to CSV (Excel) | [plan](plans/CHAT_FEATURES_PLAN.md) | `feat/export-csv` | planned |
 
 Status values: `planned` → `in progress (PR #n)` → removed once merged.

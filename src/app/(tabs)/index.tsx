@@ -31,7 +31,8 @@ import type { Entry } from '@/features/entries/types';
 import { useAppLock } from '@/features/lock/appLock';
 import { useNoteRecorder, type Notice } from '@/features/recording/useNoteRecorder';
 import { addDue, skipDue } from '@/features/repeats/actions';
-import { activeRepeats, dueNow } from '@/features/repeats/plan';
+import { dueNow } from '@/features/repeats/plan';
+import { useRepeats } from '@/features/repeats/useRepeats';
 import { useNoUsableKey, useSettings } from '@/features/settings/store';
 import { auth } from '@/lib/firebase';
 import { haptics } from '@/lib/haptics';
@@ -126,8 +127,8 @@ function Chat({ uid }: { uid: string }) {
     send(note, typedMeta);
   }
 
-  const recurring = useSettings((s) => s.settings.recurring);
-  const due = dueNow(activeRepeats(recurring), now);
+  const { repeats, paid } = useRepeats(uid, now);
+  const due = dueNow(repeats, now, paid);
 
   function sendQuick({ label, preset }: QuickNote) {
     send(label, typedMeta, { preset });
