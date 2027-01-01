@@ -92,3 +92,4 @@ Owner: **A** = agent (code), **U** = user (installs, console, phone).
 - [x] A  Step 1: Groundwork: one place decides what a note means (`commands/resolve.ts`), one shared AI runner (`llm/ask.ts`), and unit tests (`npm test`) (`feat/note-pipeline`)
 - [x] A  Step 2: Totals under the newest expense reply: "Today ₨ 850 · ₨ 4,200 left this month" (`feat/useful-replies`)
 - [x] A  Step 3: The category is a chip on each expense line in the chat: tap it to change it in place (`feat/quick-category`)
+- [x] A  Step 4: When an amount is missing the reply asks "How much for medicine?" and the next message answers it (`feat/ask-missing-amount`)

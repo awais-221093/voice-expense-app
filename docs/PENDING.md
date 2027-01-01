@@ -7,7 +7,6 @@ This file must always exist, even when the queue is empty.
 
 | # | Task | Plan | Branch | Status |
 |---|---|---|---|---|
-| 4 | Ask "How much?" when the amount is missing | [plan](plans/CHAT_FEATURES_PLAN.md) | `feat/ask-missing-amount` | planned |
 | 5 | One-tap buttons for frequent entries | [plan](plans/CHAT_FEATURES_PLAN.md) | `feat/quick-buttons` | planned |
 | 6 | Answer questions in the chat | [plan](plans/CHAT_FEATURES_PLAN.md) | `feat/ask-questions` | planned |
 | 7 | Edit or delete by talking, with Undo | [plan](plans/CHAT_FEATURES_PLAN.md) | `feat/edit-by-talking` | planned |
